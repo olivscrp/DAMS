@@ -1,0 +1,122 @@
+from sqlalchemy import Column, Integer, String, Text, ForeignKey, DateTime, CheckConstraint
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql import func
+from .database import Base
+
+class User(Base):
+    __tablename__ = "users"
+    
+    user_id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String(100), nullable=False)
+    username = Column(String(50), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(20), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+    
+    __table_args__ = (
+        CheckConstraint(role.in_(['Admin', 'Encoder', 'Responder']), name='check_user_role'),
+    )
+    
+    damage_reports = relationship("DamageReport", back_populates="reporter")
+    verifications = relationship("Verification", back_populates="responder")
+    distributions = relationship("AssistanceDistribution", back_populates="encoder")
+
+class Household(Base):
+    __tablename__ = "households"
+    
+    household_id = Column(Integer, primary_key=True, index=True)
+    household_head = Column(String(100), nullable=False)
+    barangay_location = Column(String(100), nullable=False, index=True)
+    family_count = Column(Integer, nullable=False)
+    status = Column(String(20), default='unserved', index=True)
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    
+    __table_args__ = (
+        CheckConstraint(status.in_(['served', 'unserved']), name='check_household_status'),
+        CheckConstraint('family_count > 0', name='check_family_count'),
+    )
+    
+    residents = relationship("Resident", back_populates="household", cascade="all, delete-orphan")
+    damage_reports = relationship("DamageReport", back_populates="household", cascade="all, delete-orphan")
+    distributions = relationship("AssistanceDistribution", back_populates="household", cascade="all, delete-orphan")
+
+
+class Resident(Base):
+    __tablename__ = "residents"
+    
+    resident_id = Column(Integer, primary_key=True, index=True)
+    full_name = Column(String(100), nullable=False)
+    address = Column(String(255))
+    contact_number = Column(String(20))
+    household_id = Column(Integer, ForeignKey("households.household_id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+    
+    household = relationship("Household", back_populates="residents")
+
+class ReliefItem(Base):
+    __tablename__ = "relief_items"
+    
+    item_id = Column(Integer, primary_key=True, index=True)
+    item_name = Column(String(100), nullable=False)
+    category = Column(String(50), nullable=False)
+    stock_quantity = Column(Integer, default=0)
+    created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    
+    __table_args__ = (
+        CheckConstraint('stock_quantity >= 0', name='check_stock_quantity'),
+    )
+    
+    distributions = relationship("AssistanceDistribution", back_populates="item")
+
+class DamageReport(Base):
+    __tablename__ = "damage_reports"
+    
+    damage_id = Column(Integer, primary_key=True, index=True)
+    household_id = Column(Integer, ForeignKey("households.household_id", ondelete="CASCADE"), nullable=False)
+    reporter_id = Column(Integer, ForeignKey("users.user_id", ondelete="SET NULL"))
+    damage_level = Column(String(20), nullable=False, index=True)
+    description = Column(Text)
+    report_date = Column(DateTime, server_default=func.now())
+    verification_status = Column(String(20), default='Pending', index=True)
+    
+    __table_args__ = (
+        CheckConstraint(damage_level.in_(['Minor', 'Moderate', 'Severe', 'Total']), name='check_damage_level'),
+        CheckConstraint(verification_status.in_(['Pending', 'Verified', 'Rejected']), name='check_verification_status'),
+    )
+    
+    household = relationship("Household", back_populates="damage_reports")
+    reporter = relationship("User", back_populates="damage_reports")
+    verifications = relationship("Verification", back_populates="damage_report", cascade="all, delete-orphan")
+
+class Verification(Base):
+    __tablename__ = "verifications"
+    
+    verification_id = Column(Integer, primary_key=True, index=True)
+    damage_id = Column(Integer, ForeignKey("damage_reports.damage_id", ondelete="CASCADE"), nullable=False)
+    responder_id = Column(Integer, ForeignKey("users.user_id", ondelete="SET NULL"))
+    verification_notes = Column(Text)
+    verification_date = Column(DateTime, server_default=func.now())
+    photo_evidence = Column(String(500))
+    
+    damage_report = relationship("DamageReport", back_populates="verifications")
+    responder = relationship("User", back_populates="verifications")
+
+class AssistanceDistribution(Base):
+    __tablename__ = "assistance_distributions"
+    
+    distribution_id = Column(Integer, primary_key=True, index=True)
+    household_id = Column(Integer, ForeignKey("households.household_id", ondelete="CASCADE"), nullable=False)
+    item_id = Column(Integer, ForeignKey("relief_items.item_id", ondelete="CASCADE"), nullable=False)
+    quantity = Column(Integer, nullable=False)
+    distribution_date = Column(DateTime, server_default=func.now())
+    encoded_by = Column(Integer, ForeignKey("users.user_id", ondelete="SET NULL"))
+    
+    __table_args__ = (
+        CheckConstraint('quantity > 0', name='check_distribution_quantity'),
+    )
+    
+    household = relationship("Household", back_populates="distributions")
+    item = relationship("ReliefItem", back_populates="distributions")
+    encoder = relationship("User", back_populates="distributions")

@@ -1,0 +1,9 @@
+from .auth import router as auth_router
+from .users import router as users_router
+from .households import router as households_router
+from .residents import router as residents_router
+from .relief_items import router as relief_items_router
+from .damage_reports import router as damage_reports_router
+from .verifications import router as verifications_router
+from .distributions import router as distributions_router
+from .reports import router as reports_router
