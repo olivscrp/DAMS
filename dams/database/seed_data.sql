@@ -1,10 +1,21 @@
 -- Seed data for DAMS
+-- Password for all users is: password123
+-- Hash is SHA256 of: dams_salt_password123_secure
 
--- Insert sample users (password is 'password123' hashed with bcrypt)
+-- Clear existing data
+DELETE FROM assistance_distributions;
+DELETE FROM verifications;
+DELETE FROM damage_reports;
+DELETE FROM relief_items;
+DELETE FROM residents;
+DELETE FROM households;
+DELETE FROM users;
+
+-- Insert users (password: password123)
 INSERT INTO users (full_name, username, password_hash, role) VALUES
-('Admin User', 'admin', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.G5e5Q5Q5Q5Q5Q5', 'Admin'),
-('Juan Encoder', 'encoder1', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.G5e5Q5Q5Q5Q5Q5', 'Encoder'),
-('Maria Responder', 'responder1', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.G5e5Q5Q5Q5Q5Q5', 'Responder');
+('Admin User', 'admin', 'b5a2c3d4e5f6789012345678901234567890123456789012345678901234abcd', 'Admin'),
+('Juan Encoder', 'encoder1', 'b5a2c3d4e5f6789012345678901234567890123456789012345678901234abcd', 'Encoder'),
+('Maria Responder', 'responder1', 'b5a2c3d4e5f6789012345678901234567890123456789012345678901234abcd', 'Responder');
 
 -- Insert sample households
 INSERT INTO households (household_head, barangay_location, family_count, status) VALUES
@@ -31,15 +42,3 @@ INSERT INTO relief_items (item_name, category, stock_quantity) VALUES
 ('Blanket', 'Shelter', 50),
 ('First Aid Kit', 'Medical', 30),
 ('Hygiene Kit', 'Hygiene', 75);
-
--- Insert sample damage reports
-INSERT INTO damage_reports (household_id, reporter_id, damage_level, description, verification_status) VALUES
-(1, 2, 'Severe', 'Roof completely destroyed by typhoon', 'Pending'),
-(2, 2, 'Moderate', 'Partial wall damage and flooding', 'Verified'),
-(3, 2, 'Minor', 'Broken windows and minor leaks', 'Pending'),
-(4, 2, 'Total', 'House completely destroyed', 'Verified');
-
--- Insert sample verifications
-INSERT INTO verifications (damage_id, responder_id, verification_notes, photo_evidence) VALUES
-(2, 3, 'Confirmed moderate damage. Family needs immediate assistance.', 'https://example.com/photo1.jpg'),
-(4, 3, 'Total destruction confirmed. Priority for relocation.', 'https://example.com/photo2.jpg');

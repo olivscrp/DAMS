@@ -2,7 +2,9 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
-from .database import engine, Base
+from .database import engine, Base, SessionLocal
+from .models import User
+from .auth import get_password_hash
 from .routes import (
     auth_router, users_router, households_router, residents_router,
     relief_items_router, damage_reports_router, verifications_router,
@@ -11,6 +13,26 @@ from .routes import (
 
 # Create tables
 Base.metadata.create_all(bind=engine)
+
+# Create default admin user if not exists
+def create_default_admin():
+    db = SessionLocal()
+    try:
+        admin = db.query(User).filter(User.username == "admin").first()
+        if not admin:
+            admin = User(
+                full_name="Admin User",
+                username="admin",
+                password_hash=get_password_hash("password123"),
+                role="Admin"
+            )
+            db.add(admin)
+            db.commit()
+            print("Default admin user created: admin / password123")
+    finally:
+        db.close()
+
+create_default_admin()
 
 app = FastAPI(
     title="DAMS - Damage and Assistance Management System",
