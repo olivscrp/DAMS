@@ -149,6 +149,7 @@ async function loadHouseholds() {
                 <td>${h.family_count}</td>
                 <td><span class="badge badge-${h.status === 'served' ? 'success' : 'warning'}">${h.status}</span></td>
                 <td class="actions">
+                    <button class="btn btn-${h.status === 'served' ? 'warning' : 'success'} btn-sm" onclick="toggleStatus(${h.household_id}, '${h.status}')">${h.status === 'served' ? 'Mark Unserved' : 'Mark Served'}</button>
                     <button class="btn btn-primary btn-sm" onclick="editHousehold(${h.household_id}, '${h.household_head}', '${h.barangay_location}', ${h.family_count})">Edit</button>
                     <button class="btn btn-danger btn-sm" onclick="deleteHousehold(${h.household_id})">Delete</button>
                 </td>
@@ -166,6 +167,17 @@ function editHousehold(id, head, barangay, count) {
     document.querySelector('#householdForm [name="family_count"]').value = count;
     document.querySelector('#householdModal .modal-header h2').textContent = 'Edit Household';
     openModal('householdModal');
+}
+
+async function toggleStatus(id, currentStatus) {
+    const newStatus = currentStatus === 'served' ? 'unserved' : 'served';
+    try {
+        await api(`/households/${id}`, 'PUT', { status: newStatus });
+        loadHouseholds();
+        loadDashboard();
+    } catch (error) {
+        alert('Error: ' + error.message);
+    }
 }
 
 document.getElementById('householdForm').addEventListener('submit', async (e) => {
