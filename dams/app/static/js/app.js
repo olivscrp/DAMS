@@ -295,11 +295,54 @@ function renderHouseholds() {
     }).join('');
 }
 
-function viewHouseholdDetails(id) {
+async function viewHouseholdDetails(id) {
     const h = allHouseholds.find(hh => hh.household_id === id);
-    if (h) {
-        editHousehold(id, h.household_head, h.barangay_location, h.family_count);
+    if (!h) return;
+    
+    // Get damage report for this household
+    const damageReport = allDamageReports.find(r => r.household_id === id);
+    
+    // Get resident info for contact number
+    let contactNumber = '-';
+    let address = h.barangay_location;
+    try {
+        const residents = await api('/residents/');
+        const resident = residents.find(r => r.household_id === id);
+        if (resident) {
+            contactNumber = resident.contact_number || '-';
+            address = resident.address || h.barangay_location;
+        }
+    } catch (e) { console.log('Could not fetch resident info'); }
+    
+    // Populate modal fields
+    document.getElementById('detailHouseholdId').textContent = `HH-0-${String(h.household_id).padStart(3, '0')}`;
+    document.getElementById('detailFamilyName').textContent = `${h.household_head.split(' ').pop()} Family`;
+    document.getElementById('detailHeadOfFamily').textContent = h.household_head;
+    document.getElementById('detailContactNumber').textContent = contactNumber;
+    document.getElementById('detailAddress').textContent = address;
+    document.getElementById('detailMemberCount').textContent = h.family_count;
+    
+    // Damage status
+    const damageEl = document.getElementById('detailDamageStatus');
+    if (damageReport) {
+        const level = damageReport.damage_level;
+        damageEl.textContent = level === 'Total' ? 'TOTAL' : level.toUpperCase();
+        damageEl.className = 'detail-value damage-status ' + (level === 'Total' ? 'damage-total' : 'damage-partial');
+    } else {
+        damageEl.textContent = 'None';
+        damageEl.className = 'detail-value damage-status damage-none';
     }
+    
+    // Date assessed and assessed by
+    if (damageReport) {
+        const reportDate = new Date(damageReport.report_date);
+        document.getElementById('detailDateAssessed').textContent = reportDate.toLocaleDateString();
+    } else {
+        document.getElementById('detailDateAssessed').textContent = '-';
+    }
+    document.getElementById('detailAssessedBy').textContent = 'Brgy. Official - Maria Cruz';
+    
+    openModal('householdDetailsModal');
 }
 
 // Add event listeners for filters
@@ -345,75 +388,284 @@ async function deleteHousehold(id) {
     catch (error) { alert('Error: ' + error.message); }
 }
 
-// ==================== RESIDENTS ====================
+// ==================== DATA ENTRY (RESIDENTS) ====================
 async function loadResidents() {
     try {
-        const residents = await api('/residents/');
-        document.getElementById('residentsTable').innerHTML = residents.map(r => `
-            <tr>
-                <td>${r.resident_id}</td>
-                <td>${r.full_name}</td>
-                <td>${r.address || '-'}</td>
-                <td>${r.contact_number || '-'}</td>
-                <td>${r.household_id}</td>
-                <td class="actions">
-                    <button class="btn btn-primary btn-sm" onclick="editResident(${r.resident_id}, '${r.full_name}', '${r.address || ''}', '${r.contact_number || ''}', ${r.household_id})">Edit</button>
-                    <button class="btn btn-danger btn-sm" onclick="deleteResident(${r.resident_id})">Delete</button>
-                </td>
-            </tr>
-        `).join('');
+        // Populate barangay dropdown
+        const households = await api('/households/');
+        const barangays = [...new Set(households.map(h => h.barangay_location))];
+        const barangaySelect = document.getElementById('entryBarangay');
+        if (barangaySelect) {
+            barangaySelect.innerHTML = '<option value="">Select Barangay</option>' + 
+                barangays.map(b => `<option value="${b}">${b}</option>`).join('') +
+                '<option value="new">+ Add New Barangay</option>';
+        }
+        
+        // Generate next household ID
+        const nextId = households.length > 0 ? Math.max(...households.map(h => h.household_id)) + 1 : 1;
+        const idInput = document.getElementById('entryHouseholdId');
+        if (idInput) idInput.value = `HH-0-${String(nextId).padStart(3, '0')}`;
+        
+        // Load recent entries
+        const reports = await api('/damage-reports/');
+        const recentTable = document.getElementById('recentEntriesTable');
+        if (recentTable) {
+            const recent = households.slice(-5).reverse();
+            recentTable.innerHTML = recent.map(h => {
+                const report = reports.find(r => r.household_id === h.household_id);
+                const damage = report ? report.damage_level : 'None';
+                return `
+                    <tr>
+                        <td><span class="household-id">HH-0-${String(h.household_id).padStart(3, '0')}</span></td>
+                        <td>${h.household_head}</td>
+                        <td>${h.barangay_location}</td>
+                        <td>${h.family_count}</td>
+                        <td><span class="${damage === 'Total' ? 'damage-total' : (damage !== 'None' ? 'damage-partial' : 'damage-none')}">${damage === 'Total' ? 'TOTAL' : (damage !== 'None' ? 'PARTIAL' : '-')}</span></td>
+                        <td><span class="${h.status === 'served' ? 'aid-received' : 'aid-awaiting'}">${h.status === 'served' ? 'Received' : 'Awaiting'}</span></td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="6">No entries yet</td></tr>';
+        }
     } catch (error) { console.error('Error:', error); }
 }
 
-function editResident(id, name, address, contact, householdId) {
-    editingId = id;
-    document.querySelector('#residentForm [name="full_name"]').value = name;
-    document.querySelector('#residentForm [name="address"]').value = address;
-    document.querySelector('#residentForm [name="contact_number"]').value = contact;
-    document.querySelector('#residentForm [name="household_id"]').value = householdId;
-    document.querySelector('#residentModal .modal-header h2').textContent = 'Edit Resident';
-    openModal('residentModal');
+function captureGPS() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                alert(`GPS Location captured!\nLatitude: ${position.coords.latitude}\nLongitude: ${position.coords.longitude}`);
+            },
+            (error) => {
+                alert('Unable to capture GPS location. Please ensure location services are enabled.');
+            }
+        );
+    } else {
+        alert('Geolocation is not supported by this browser.');
+    }
 }
 
-document.getElementById('residentForm').addEventListener('submit', async (e) => {
+// Data Entry Form Submit
+document.getElementById('dataEntryForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target));
-    data.household_id = parseInt(data.household_id);
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
     try {
-        await api(editingId ? `/residents/${editingId}` : '/residents/', editingId ? 'PUT' : 'POST', data);
-        closeModal('residentModal');
+        // Create household
+        const householdData = {
+            household_head: data.head_of_family,
+            barangay_location: data.barangay === 'new' ? prompt('Enter new barangay name:') : data.barangay,
+            family_count: parseInt(data.family_count)
+        };
+        
+        const household = await api('/households/', 'POST', householdData);
+        
+        // Create damage report if damage exists
+        if (data.damage_status && data.damage_status !== 'None') {
+            await api('/damage-reports/', 'POST', {
+                household_id: household.household_id,
+                damage_level: data.damage_status,
+                description: data.notes || ''
+            });
+        }
+        
+        // Create resident record
+        await api('/residents/', 'POST', {
+            full_name: data.head_of_family,
+            address: `${data.street_address}, ${data.barangay}, ${data.municipality}`,
+            contact_number: data.contact_number,
+            household_id: household.household_id
+        });
+        
+        alert('Household record submitted successfully!');
         e.target.reset();
-        editingId = null;
         loadResidents();
-    } catch (error) { alert('Error: ' + error.message); }
+        loadDashboard();
+        loadHouseholds();
+    } catch (error) { 
+        alert('Error: ' + error.message); 
+    }
 });
 
-async function deleteResident(id) {
-    if (!confirm('Delete this resident?')) return;
-    try { await api(`/residents/${id}`, 'DELETE'); loadResidents(); }
-    catch (error) { alert('Error: ' + error.message); }
-}
 
-
-// ==================== DAMAGE REPORTS ====================
+// ==================== REPORTS & ANALYTICS ====================
 async function loadDamageReports() {
     try {
-        const reports = await api('/damage-reports/');
-        document.getElementById('damageTable').innerHTML = reports.map(r => `
-            <tr>
-                <td>${r.damage_id}</td>
-                <td>${r.household_id}</td>
-                <td><span class="badge badge-${getDamageBadge(r.damage_level)}">${r.damage_level}</span></td>
-                <td>${r.description || '-'}</td>
-                <td><span class="badge badge-${getStatusBadge(r.verification_status)}">${r.verification_status}</span></td>
-                <td class="actions">
-                    ${r.verification_status === 'Pending' ? `<button class="btn btn-success btn-sm" onclick="verifyReport(${r.damage_id})">Verify</button>` : ''}
-                    <button class="btn btn-primary btn-sm" onclick="editDamageReport(${r.damage_id}, ${r.household_id}, '${r.damage_level}', '${(r.description || '').replace(/'/g, "\\'")}')">Edit</button>
-                    <button class="btn btn-danger btn-sm" onclick="deleteDamageReport(${r.damage_id})">Delete</button>
-                </td>
-            </tr>
-        `).join('');
+        const [households, reports, distributions, items, barangays, distSummary] = await Promise.all([
+            api('/households/'),
+            api('/damage-reports/'),
+            api('/distributions/'),
+            api('/relief-items/'),
+            api('/reports/barangay-summary'),
+            api('/distributions/summary')
+        ]);
+
+        const totalHH = households.length;
+        const totalPersons = households.reduce((s, h) => s + h.family_count, 0);
+        const totalDmg = reports.filter(r => r.damage_level === 'Total').length;
+        const partialDmg = reports.filter(r => r.damage_level !== 'Total').length;
+        const served = households.filter(h => h.status === 'served').length;
+        const unserved = households.filter(h => h.status === 'unserved').length;
+
+        // Executive Summary
+        document.getElementById('rptTotalHouseholds').textContent = totalHH;
+        document.getElementById('rptAffectedPersons').textContent = totalPersons;
+        document.getElementById('rptTotallyDamaged').textContent = totalDmg;
+        document.getElementById('rptAidDistributed').textContent = distributions.length;
+
+        // Damage Assessment
+        document.getElementById('rptTotalDmg').textContent = totalDmg;
+        document.getElementById('rptTotalDmgPct').textContent = totalHH > 0 ? `${((totalDmg/totalHH)*100).toFixed(1)}% of total` : '0%';
+        document.getElementById('rptPartialDmg').textContent = partialDmg;
+        document.getElementById('rptPartialDmgPct').textContent = totalHH > 0 ? `${((partialDmg/totalHH)*100).toFixed(1)}% of total` : '0%';
+        const noDmg = totalHH - totalDmg - partialDmg;
+        document.getElementById('rptNoDmg').textContent = Math.max(0, noDmg);
+        document.getElementById('rptNoDmgPct').textContent = totalHH > 0 ? `${((Math.max(0,noDmg)/totalHH)*100).toFixed(1)}% of total` : '0%';
+
+        // Aid Distribution
+        document.getElementById('rptServed').textContent = served;
+        document.getElementById('rptServedPct').textContent = totalHH > 0 ? `${((served/totalHH)*100).toFixed(1)}% coverage` : '0%';
+        document.getElementById('rptAwaiting').textContent = unserved;
+        document.getElementById('rptTotalDist').textContent = distributions.length;
+
+        // Inventory
+        let invTotal = 0, invDist = 0;
+        items.forEach(i => {
+            const d = distSummary.find(ds => ds.item_id === i.item_id);
+            const dist = d ? d.distributed_quantity : 0;
+            invTotal += i.stock_quantity + dist;
+            invDist += dist;
+        });
+        document.getElementById('rptInvTotal').textContent = invTotal.toLocaleString();
+        document.getElementById('rptInvTypes').textContent = `${items.length} item types`;
+        document.getElementById('rptInvAvail').textContent = (invTotal - invDist).toLocaleString();
+        document.getElementById('rptInvDist').textContent = invDist.toLocaleString();
+
+        // Render charts
+        renderBarangayChart(barangays, 'barangayChart', ['blue', 'teal', 'orange']);
+        renderBarangayChart(barangays.map(b => ({...b, total_households: 0})), 'aidByBarangayChart', ['teal', 'orange']);
+        renderDamageByBarangay(households, reports, barangays);
+        renderInventoryChart(items, distSummary);
+        renderStockTable(items, distSummary);
+        renderRecentDist(households, items, distributions);
+
     } catch (error) { console.error('Error:', error); }
+}
+
+function renderBarangayChart(data, containerId, colors) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const maxVal = Math.max(...data.map(b => b.total_households || b.served + b.unserved), 1);
+    container.innerHTML = data.map(b => `
+        <div class="bar-group">
+            <div class="bar-group-bars">
+                ${b.total_households ? `<div class="bar ${colors[0]}" style="height:${(b.total_households/maxVal)*150}px"></div>` : ''}
+                <div class="bar ${colors[1] || 'teal'}" style="height:${(b.served/maxVal)*150}px"></div>
+                <div class="bar ${colors[2] || 'orange'}" style="height:${(b.unserved/maxVal)*150}px"></div>
+            </div>
+            <span class="bar-label">${b.barangay}</span>
+        </div>
+    `).join('') || '<p>No data</p>';
+}
+
+function renderDamageByBarangay(households, reports, barangays) {
+    const container = document.getElementById('damageByBarangayChart');
+    if (!container) return;
+    const data = barangays.map(b => {
+        const hhIds = households.filter(h => h.barangay_location === b.barangay).map(h => h.household_id);
+        const total = reports.filter(r => hhIds.includes(r.household_id) && r.damage_level === 'Total').length;
+        const partial = reports.filter(r => hhIds.includes(r.household_id) && r.damage_level !== 'Total').length;
+        return { barangay: b.barangay, total, partial };
+    });
+    const maxVal = Math.max(...data.map(d => d.total + d.partial), 1);
+    container.innerHTML = data.map(d => `
+        <div class="bar-group">
+            <div class="bar-group-bars">
+                <div class="bar red" style="height:${(d.total/maxVal)*150}px"></div>
+                <div class="bar orange" style="height:${(d.partial/maxVal)*150}px"></div>
+            </div>
+            <span class="bar-label">${d.barangay}</span>
+        </div>
+    `).join('') || '<p>No data</p>';
+}
+
+function renderInventoryChart(items, distSummary) {
+    const container = document.getElementById('inventoryCategoryChart');
+    if (!container) return;
+    const categories = [...new Set(items.map(i => i.category))];
+    const data = categories.map(cat => {
+        const catItems = items.filter(i => i.category === cat);
+        let avail = 0, dist = 0;
+        catItems.forEach(i => {
+            const d = distSummary.find(ds => ds.item_id === i.item_id);
+            dist += d ? d.distributed_quantity : 0;
+            avail += i.stock_quantity;
+        });
+        return { category: cat, avail, dist, total: avail + dist };
+    });
+    const maxVal = Math.max(...data.map(d => d.total), 1);
+    container.innerHTML = data.map(d => `
+        <div class="bar-group">
+            <div class="bar-group-bars">
+                <div class="bar teal" style="height:${(d.avail/maxVal)*150}px"></div>
+                <div class="bar orange" style="height:${(d.dist/maxVal)*150}px"></div>
+                <div class="bar blue" style="height:${(d.total/maxVal)*150}px"></div>
+            </div>
+            <span class="bar-label">${d.category}</span>
+        </div>
+    `).join('') || '<p>No data</p>';
+}
+
+function renderStockTable(items, distSummary) {
+    const table = document.getElementById('rptStockTable');
+    if (!table) return;
+    table.innerHTML = items.map(i => {
+        const d = distSummary.find(ds => ds.item_id === i.item_id);
+        const dist = d ? d.distributed_quantity : 0;
+        const unit = getUnit(i.category);
+        return `<tr><td>${i.item_name}</td><td>${i.category}</td><td>${i.stock_quantity + dist} ${unit}</td><td>${i.stock_quantity} ${unit}</td><td>${dist} ${unit}</td></tr>`;
+    }).join('');
+}
+
+function renderRecentDist(households, items, distributions) {
+    const container = document.getElementById('recentDistList');
+    if (!container) return;
+    const grouped = {};
+    distributions.slice(-10).forEach(d => {
+        if (!grouped[d.household_id]) grouped[d.household_id] = [];
+        grouped[d.household_id].push(d);
+    });
+    container.innerHTML = Object.entries(grouped).slice(0, 5).map(([hhId, dists]) => {
+        const hh = households.find(h => h.household_id === parseInt(hhId));
+        const itemsStr = dists.map(d => {
+            const item = items.find(i => i.item_id === d.item_id);
+            return `${item ? item.item_name : 'Item'} (${d.quantity})`;
+        }).join(', ');
+        const date = new Date(dists[0].distribution_date).toLocaleDateString();
+        return `
+            <div class="recent-dist-item">
+                <div class="recent-dist-header">
+                    <div>
+                        <div class="recent-dist-family">${hh ? hh.household_head : 'Unknown'} Family</div>
+                        <div class="recent-dist-receipt">Receipt: AID-${String(dists[0].distribution_id).padStart(3, '0')}</div>
+                    </div>
+                    <div class="recent-dist-date">${date}</div>
+                </div>
+                <div class="recent-dist-items">Items: ${itemsStr}</div>
+            </div>
+        `;
+    }).join('') || '<p>No recent distributions</p>';
+}
+
+function showReportTab(tab) {
+    document.querySelectorAll('.report-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.report-tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelector(`.report-tab:nth-child(${['executive','damage','aid','inventory'].indexOf(tab)+1})`).classList.add('active');
+    document.getElementById(tab + 'Tab').classList.add('active');
+}
+
+function exportReport() {
+    alert('Report export feature - In a production app, this would generate a PDF or Excel report.');
 }
 
 function getDamageBadge(level) {
@@ -464,20 +716,91 @@ async function deleteDamageReport(id) {
 // ==================== INVENTORY ====================
 async function loadInventory() {
     try {
-        const items = await api('/relief-items/');
-        document.getElementById('inventoryTable').innerHTML = items.map(i => `
-            <tr>
-                <td>${i.item_id}</td>
-                <td>${i.item_name}</td>
-                <td>${i.category}</td>
-                <td>${i.stock_quantity}</td>
-                <td class="actions">
-                    <button class="btn btn-primary btn-sm" onclick="editItem(${i.item_id}, '${i.item_name}', '${i.category}', ${i.stock_quantity})">Edit</button>
-                    <button class="btn btn-danger btn-sm" onclick="deleteItem(${i.item_id})">Delete</button>
-                </td>
-            </tr>
-        `).join('');
+        const [items, distSummary] = await Promise.all([
+            api('/relief-items/'),
+            api('/distributions/summary')
+        ]);
+        
+        // Calculate totals
+        let totalStock = 0;
+        let totalDistributed = 0;
+        
+        const itemsWithDist = items.map(item => {
+            const dist = distSummary.find(d => d.item_id === item.item_id);
+            const distributed = dist ? dist.distributed_quantity : 0;
+            const originalStock = item.stock_quantity + distributed;
+            totalStock += originalStock;
+            totalDistributed += distributed;
+            return { ...item, distributed, originalStock };
+        });
+        
+        const totalAvailable = totalStock - totalDistributed;
+        const availPercent = totalStock > 0 ? ((totalAvailable / totalStock) * 100).toFixed(1) : 0;
+        const distPercent = totalStock > 0 ? ((totalDistributed / totalStock) * 100).toFixed(1) : 0;
+        
+        // Update summary cards
+        document.getElementById('invTotalItems').textContent = totalStock.toLocaleString();
+        document.getElementById('invItemTypes').textContent = `${items.length} item types`;
+        document.getElementById('invAvailable').textContent = totalAvailable.toLocaleString();
+        document.getElementById('invAvailPercent').textContent = `${availPercent}% of total`;
+        document.getElementById('invDistributed').textContent = totalDistributed.toLocaleString();
+        document.getElementById('invDistPercent').textContent = `${distPercent}% of total`;
+        
+        // Render table
+        const locations = ['Warehouse A', 'Warehouse B', 'Warehouse C', 'Medical Storage'];
+        document.getElementById('inventoryTable').innerHTML = itemsWithDist.map((i, idx) => {
+            const stockPercent = i.originalStock > 0 ? Math.round((i.stock_quantity / i.originalStock) * 100) : 0;
+            const stockClass = stockPercent < 30 ? 'low' : (stockPercent < 60 ? 'medium' : '');
+            const catClass = getCategoryClass(i.category);
+            const location = locations[idx % locations.length];
+            const unit = getUnit(i.category);
+            
+            return `
+                <tr>
+                    <td><strong>${i.item_name}</strong></td>
+                    <td><span class="${catClass}">${i.category}</span></td>
+                    <td>${i.originalStock} ${unit}</td>
+                    <td>${i.distributed} ${unit}</td>
+                    <td><span class="available-text">${i.stock_quantity} ${unit}</span></td>
+                    <td>
+                        <div class="stock-level">
+                            <div class="stock-bar">
+                                <div class="stock-fill ${stockClass}" style="width: ${stockPercent}%"></div>
+                            </div>
+                            <span class="stock-percent">${stockPercent}%</span>
+                        </div>
+                    </td>
+                    <td>${location}</td>
+                    <td class="actions">
+                        <button class="btn btn-primary btn-sm" onclick="editItem(${i.item_id}, '${i.item_name}', '${i.category}', ${i.stock_quantity})">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteItem(${i.item_id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
     } catch (error) { console.error('Error:', error); }
+}
+
+function getCategoryClass(category) {
+    const classes = {
+        'Food': 'cat-food',
+        'Water': 'cat-water',
+        'Medical': 'cat-medical',
+        'Hygiene': 'cat-hygiene',
+        'Shelter': 'cat-shelter'
+    };
+    return classes[category] || 'cat-food';
+}
+
+function getUnit(category) {
+    const units = {
+        'Food': 'kg',
+        'Water': 'liters',
+        'Medical': 'kits',
+        'Hygiene': 'sets',
+        'Shelter': 'pieces'
+    };
+    return units[category] || 'pcs';
 }
 
 function editItem(id, name, category, quantity) {
@@ -509,38 +832,182 @@ async function deleteItem(id) {
 }
 
 // ==================== DISTRIBUTIONS ====================
+let distHouseholds = [];
+let distItems = [];
+let distHistory = [];
+let selectedDistHousehold = null;
+
 async function loadDistributions() {
     try {
-        const distributions = await api('/distributions/');
-        document.getElementById('distributionsTable').innerHTML = distributions.map(d => `
-            <tr>
-                <td>${d.distribution_id}</td>
-                <td>${d.household_id}</td>
-                <td>${d.item_id}</td>
-                <td>${d.quantity}</td>
-                <td>${new Date(d.distribution_date).toLocaleDateString()}</td>
-                <td class="actions">
-                    <button class="btn btn-danger btn-sm" onclick="deleteDistribution(${d.distribution_id})">Delete</button>
-                </td>
-            </tr>
-        `).join('');
+        const [households, items, distributions, reports] = await Promise.all([
+            api('/households/'),
+            api('/relief-items/'),
+            api('/distributions/'),
+            api('/damage-reports/')
+        ]);
+        
+        distHouseholds = households;
+        distItems = items;
+        distHistory = distributions;
+        
+        // Update history count
+        document.getElementById('historyCount').textContent = distributions.length;
+        
+        // Populate item dropdown
+        const itemSelect = document.getElementById('distItemSelect');
+        if (itemSelect) {
+            itemSelect.innerHTML = '<option value="">Select item...</option>' + 
+                items.filter(i => i.stock_quantity > 0).map(i => 
+                    `<option value="${i.item_id}">${i.item_name} (${i.stock_quantity} available)</option>`
+                ).join('');
+        }
+        
+        // Render household list
+        renderDistHouseholds(reports);
+        
+        // Render history
+        renderDistHistory(households, items, distributions);
+        
     } catch (error) { console.error('Error:', error); }
 }
 
-document.getElementById('distributionForm').addEventListener('submit', async (e) => {
+function renderDistHouseholds(reports) {
+    const list = document.getElementById('distHouseholdList');
+    if (!list) return;
+    
+    const searchTerm = document.getElementById('distHouseholdSearch')?.value.toLowerCase() || '';
+    
+    const filtered = distHouseholds.filter(h => 
+        !searchTerm || 
+        h.household_head.toLowerCase().includes(searchTerm) ||
+        `HH-0-${String(h.household_id).padStart(3, '0')}`.toLowerCase().includes(searchTerm)
+    );
+    
+    list.innerHTML = filtered.map(h => {
+        const report = reports?.find(r => r.household_id === h.household_id);
+        const damage = report ? report.damage_level : 'None';
+        const isSelected = selectedDistHousehold === h.household_id;
+        
+        return `
+            <div class="household-item ${isSelected ? 'selected' : ''}" onclick="selectDistHousehold(${h.household_id}, '${h.household_head}')">
+                <div class="household-item-header">
+                    <span class="household-item-name">${h.household_head}</span>
+                    <span class="household-item-status ${h.status === 'served' ? 'completed' : 'eligible'}">
+                        ${h.status === 'served' ? 'Completed' : 'Eligible'}
+                    </span>
+                </div>
+                <div class="household-item-details">
+                    <span>ID: HH-0-${String(h.household_id).padStart(3, '0')}</span>
+                    <span>${h.barangay_location}</span>
+                    <span>Members: ${h.family_count} | Damage: ${damage}</span>
+                </div>
+            </div>
+        `;
+    }).join('') || '<p style="color:#666;padding:20px;">No households found</p>';
+}
+
+function selectDistHousehold(id, name) {
+    selectedDistHousehold = id;
+    document.getElementById('distHouseholdId').value = id;
+    document.getElementById('selectedHouseholdName').textContent = name;
+    document.getElementById('selectedHouseholdInfo').style.display = 'block';
+    
+    // Re-render to show selection
+    api('/damage-reports/').then(reports => renderDistHouseholds(reports));
+}
+
+function searchDistHouseholds() {
+    api('/damage-reports/').then(reports => renderDistHouseholds(reports));
+}
+
+function renderDistHistory(households, items, distributions) {
+    const historyDiv = document.getElementById('distributionHistory');
+    if (!historyDiv) return;
+    
+    // Group distributions by household
+    const grouped = {};
+    distributions.forEach(d => {
+        if (!grouped[d.household_id]) {
+            grouped[d.household_id] = [];
+        }
+        grouped[d.household_id].push(d);
+    });
+    
+    const entries = Object.entries(grouped).map(([householdId, dists]) => {
+        const household = households.find(h => h.household_id === parseInt(householdId));
+        if (!household) return '';
+        
+        const itemsList = dists.map(d => {
+            const item = items.find(i => i.item_id === d.item_id);
+            return `<li>${item ? item.item_name : 'Unknown'} x ${d.quantity}</li>`;
+        }).join('');
+        
+        const lastDate = new Date(Math.max(...dists.map(d => new Date(d.distribution_date))));
+        
+        return `
+            <div class="history-item">
+                <div class="history-header">
+                    <div>
+                        <div class="history-family">${household.household_head}</div>
+                        <div class="history-location">${household.barangay_location}</div>
+                    </div>
+                    <div class="history-date">
+                        ${lastDate.toLocaleDateString()}<br>
+                        <small>HH-0-${String(household.household_id).padStart(3, '0')}</small>
+                    </div>
+                </div>
+                <div class="history-items">
+                    <h5>Items Received:</h5>
+                    <ul>${itemsList}</ul>
+                </div>
+            </div>
+        `;
+    });
+    
+    historyDiv.innerHTML = entries.join('') || '<p style="color:#666;">No distribution history yet</p>';
+}
+
+function showDistTab(tab) {
+    document.querySelectorAll('.dist-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.dist-tab-content').forEach(c => c.classList.remove('active'));
+    
+    if (tab === 'distribute') {
+        document.querySelector('.dist-tab:first-child').classList.add('active');
+        document.getElementById('distributeTab').classList.add('active');
+    } else {
+        document.querySelector('.dist-tab:last-child').classList.add('active');
+        document.getElementById('historyTab').classList.add('active');
+    }
+}
+
+// Distribution form submit
+document.getElementById('distForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.target));
-    data.household_id = parseInt(data.household_id);
-    data.item_id = parseInt(data.item_id);
-    data.quantity = parseInt(data.quantity);
+    
+    if (!selectedDistHousehold) {
+        alert('Please select a household first');
+        return;
+    }
+    
+    const formData = new FormData(e.target);
+    const data = {
+        household_id: parseInt(formData.get('household_id')),
+        item_id: parseInt(formData.get('item_id')),
+        quantity: parseInt(formData.get('quantity'))
+    };
+    
     try {
         await api('/distributions/?allow_duplicate=true', 'POST', data);
-        closeModal('distributionModal');
+        alert('Distribution recorded successfully!');
         e.target.reset();
+        selectedDistHousehold = null;
+        document.getElementById('selectedHouseholdInfo').style.display = 'none';
         loadDistributions();
         loadDashboard();
         loadInventory();
-    } catch (error) { alert('Error: ' + error.message); }
+    } catch (error) { 
+        alert('Error: ' + error.message); 
+    }
 });
 
 async function deleteDistribution(id) {

@@ -178,66 +178,356 @@
                 </div>
             </div>
 
-            <!-- Residents/Data Entry Section -->
+            <!-- Data Entry Section -->
             <div id="residentsSection" class="content-section">
-                <div class="table-container">
+                <div class="section-header">
+                    <div>
+                        <h2>Household Data Entry Form</h2>
+                        <p class="info-text">Use this form to quickly encode household data in the field. All fields marked with <span class="required">*</span> are required.</p>
+                    </div>
+                </div>
+
+                <div class="data-entry-form-container">
+                    <h3>Assessment Form</h3>
+                    
+                    <form id="dataEntryForm">
+                        <!-- Basic Information -->
+                        <div class="form-section">
+                            <h4>Basic Information</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Household ID <span class="required">*</span></label>
+                                    <input type="text" name="household_id_display" placeholder="e.g., HH-0-001" id="entryHouseholdId">
+                                </div>
+                                <div class="form-group">
+                                    <label>Family Name <span class="required">*</span></label>
+                                    <input type="text" name="family_name" placeholder="e.g., Santos Family" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Head of Family <span class="required">*</span></label>
+                                    <input type="text" name="head_of_family" placeholder="Full name" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Contact number <span class="required">*</span></label>
+                                    <input type="text" name="contact_number" placeholder="+63-xxx-xxx-xxxx" required>
+                                </div>
+                            </div>
+                            <div class="form-row half">
+                                <div class="form-group">
+                                    <label>Number of Family Members <span class="required">*</span></label>
+                                    <input type="number" name="family_count" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Location Details -->
+                        <div class="form-section">
+                            <h4>Location Details</h4>
+                            <div class="form-group">
+                                <label>Street Address <span class="required">*</span></label>
+                                <input type="text" name="street_address" placeholder="House number and street name" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Barangay <span class="required">*</span></label>
+                                    <select name="barangay" id="entryBarangay" required>
+                                        <option value="">Select Barangay</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Municipality <span class="required">*</span></label>
+                                    <input type="text" name="municipality" placeholder="Municipality" required>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-outline" onclick="captureGPS()">📍 Capture GPS Location</button>
+                        </div>
+
+                        <!-- Damage Assessment -->
+                        <div class="form-section">
+                            <h4>Damage Assessment</h4>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Damage Status <span class="required">*</span></label>
+                                    <select name="damage_status" required>
+                                        <option value="None">No Damage</option>
+                                        <option value="Minor">Minor</option>
+                                        <option value="Moderate">Moderate</option>
+                                        <option value="Severe">Severe</option>
+                                        <option value="Total">Total</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Needs Assistance?</label>
+                                    <div class="radio-group">
+                                        <label class="radio-label">
+                                            <input type="radio" name="needs_assistance" value="yes" checked> Yes
+                                        </label>
+                                        <label class="radio-label">
+                                            <input type="radio" name="needs_assistance" value="no"> No
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Assessor Information -->
+                        <div class="form-section">
+                            <h4>Assessor Information</h4>
+                            <div class="form-group">
+                                <label>Assessed By <span class="required">*</span></label>
+                                <input type="text" name="assessed_by" placeholder="Name and role (e.g., Brgy. Official - Juan Dela Cruz)" required>
+                            </div>
+                        </div>
+
+                        <!-- Additional Notes -->
+                        <div class="form-section">
+                            <h4>Additional Notes</h4>
+                            <div class="form-group">
+                                <textarea name="notes" rows="4" placeholder="Add additional information or observations"></textarea>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-full">Submit Household Record</button>
+                    </form>
+                </div>
+
+                <!-- Recent Entries Table -->
+                <div class="table-container" style="margin-top: 30px;">
                     <div class="table-header">
-                        <h2>👥 Residents</h2>
-                        <button class="btn btn-primary" onclick="openModal('residentModal')">+ Add Resident</button>
+                        <h2>Recent Entries</h2>
                     </div>
                     <table>
                         <thead>
                             <tr>
                                 <th>ID</th>
-                                <th>Full Name</th>
-                                <th>Address</th>
-                                <th>Contact</th>
-                                <th>Household ID</th>
-                                <th>Actions</th>
+                                <th>Family</th>
+                                <th>Location</th>
+                                <th>Members</th>
+                                <th>Damage</th>
+                                <th>Status</th>
                             </tr>
                         </thead>
-                        <tbody id="residentsTable"></tbody>
+                        <tbody id="recentEntriesTable"></tbody>
                     </table>
                 </div>
             </div>
 
-            <!-- Damage Reports Section -->
+            <!-- Reports & Analytics Section -->
             <div id="damageSection" class="content-section">
-                <div class="table-container">
-                    <div class="table-header">
-                        <h2>⚠️ Damage Reports</h2>
-                        <button class="btn btn-primary" onclick="openModal('damageModal')">+ Add Report</button>
+                <div class="section-header">
+                    <div>
+                        <h2>Reports & Analytics</h2>
+                        <p>Comprehensive data analysis and reporting</p>
                     </div>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Household ID</th>
-                                <th>Damage Level</th>
-                                <th>Description</th>
-                                <th>Status</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="damageTable"></tbody>
-                    </table>
+                    <button class="btn btn-export" onclick="exportReport()">Export Report</button>
+                </div>
+
+                <!-- Report Tabs -->
+                <div class="report-container">
+                    <div class="report-tabs">
+                        <button class="report-tab active" onclick="showReportTab('executive')">Executive Summary</button>
+                        <button class="report-tab" onclick="showReportTab('damage')">Damage Assessment</button>
+                        <button class="report-tab" onclick="showReportTab('aid')">Aid Distribution</button>
+                        <button class="report-tab" onclick="showReportTab('inventory')">Inventory Status</button>
+                    </div>
+
+                    <!-- Executive Summary Tab -->
+                    <div id="executiveTab" class="report-tab-content active">
+                        <div class="report-cards">
+                            <div class="report-card blue-border">
+                                <h3 id="rptTotalHouseholds" class="rpt-blue">0</h3>
+                                <p>Total Households</p>
+                            </div>
+                            <div class="report-card green-border">
+                                <h3 id="rptAffectedPersons" class="rpt-green">0</h3>
+                                <p>Affected Persons</p>
+                            </div>
+                            <div class="report-card red-border">
+                                <h3 id="rptTotallyDamaged" class="rpt-red">0</h3>
+                                <p>Totally Damaged</p>
+                            </div>
+                            <div class="report-card teal-border">
+                                <h3 id="rptAidDistributed" class="rpt-teal">0</h3>
+                                <p>Aid Distributed</p>
+                            </div>
+                        </div>
+
+                        <div class="report-charts">
+                            <div class="chart-section">
+                                <h4>Damage Status</h4>
+                                <div id="damageStatusChart" class="chart-placeholder"></div>
+                            </div>
+                            <div class="chart-section">
+                                <h4>Aid Distribution Status</h4>
+                                <div id="aidStatusChart" class="chart-placeholder"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-section full-width">
+                            <h4>Coverage by Barangay</h4>
+                            <div id="barangayChart" class="bar-chart"></div>
+                            <div class="chart-legend">
+                                <span><i class="legend-box blue"></i> Total Households</span>
+                                <span><i class="legend-box teal"></i> Served</span>
+                                <span><i class="legend-box orange"></i> Unserved</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Damage Assessment Tab -->
+                    <div id="damageTab" class="report-tab-content">
+                        <div class="report-cards">
+                            <div class="report-card red-border">
+                                <h3 id="rptTotalDmg" class="rpt-red">0</h3>
+                                <p>Totally Damaged</p>
+                                <span id="rptTotalDmgPct" class="rpt-sub">0% of total</span>
+                            </div>
+                            <div class="report-card orange-border">
+                                <h3 id="rptPartialDmg" class="rpt-orange">0</h3>
+                                <p>Partially Damaged</p>
+                                <span id="rptPartialDmgPct" class="rpt-sub">0% of total</span>
+                            </div>
+                            <div class="report-card green-border">
+                                <h3 id="rptNoDmg" class="rpt-green">0</h3>
+                                <p>No Damage</p>
+                                <span id="rptNoDmgPct" class="rpt-sub">0% of total</span>
+                            </div>
+                        </div>
+
+                        <div class="chart-section full-width">
+                            <h4>Damage by Barangay</h4>
+                            <div id="damageByBarangayChart" class="bar-chart"></div>
+                            <div class="chart-legend">
+                                <span><i class="legend-box red"></i> Totally Damaged</span>
+                                <span><i class="legend-box orange"></i> Partially Damaged</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Aid Distribution Tab -->
+                    <div id="aidTab" class="report-tab-content">
+                        <div class="report-cards">
+                            <div class="report-card teal-border">
+                                <h3 id="rptServed" class="rpt-teal">0</h3>
+                                <p>Households Served</p>
+                                <span id="rptServedPct" class="rpt-sub">0% coverage</span>
+                            </div>
+                            <div class="report-card orange-border">
+                                <h3 id="rptAwaiting" class="rpt-orange">0</h3>
+                                <p>Awaiting Aid</p>
+                                <span class="rpt-sub">Need assistance</span>
+                            </div>
+                            <div class="report-card blue-border">
+                                <h3 id="rptTotalDist" class="rpt-blue">0</h3>
+                                <p>Total Distributions</p>
+                                <span class="rpt-sub">Relief operations</span>
+                            </div>
+                        </div>
+
+                        <div class="chart-section full-width">
+                            <h4>Aid Coverage by Barangay</h4>
+                            <div id="aidByBarangayChart" class="bar-chart"></div>
+                            <div class="chart-legend">
+                                <span><i class="legend-box teal"></i> Served</span>
+                                <span><i class="legend-box orange"></i> Unserved</span>
+                            </div>
+                        </div>
+
+                        <div class="recent-dist-section">
+                            <h4>Recent Distributions</h4>
+                            <div id="recentDistList"></div>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Status Tab -->
+                    <div id="inventoryTab" class="report-tab-content">
+                        <div class="report-cards">
+                            <div class="report-card blue-border">
+                                <h3 id="rptInvTotal" class="rpt-blue">0</h3>
+                                <p>Total Stock</p>
+                                <span id="rptInvTypes" class="rpt-sub">0 item types</span>
+                            </div>
+                            <div class="report-card green-border">
+                                <h3 id="rptInvAvail" class="rpt-green">0</h3>
+                                <p>Available</p>
+                                <span class="rpt-sub">Ready for distribution</span>
+                            </div>
+                            <div class="report-card orange-border">
+                                <h3 id="rptInvDist" class="rpt-orange">0</h3>
+                                <p>Distributed</p>
+                                <span class="rpt-sub">Already given out</span>
+                            </div>
+                        </div>
+
+                        <div class="chart-section full-width">
+                            <h4>Inventory by Category</h4>
+                            <div id="inventoryCategoryChart" class="bar-chart"></div>
+                            <div class="chart-legend">
+                                <span><i class="legend-box teal"></i> Available</span>
+                                <span><i class="legend-box orange"></i> Distributed</span>
+                                <span><i class="legend-box blue"></i> Total</span>
+                            </div>
+                        </div>
+
+                        <div class="table-container" style="margin-top:20px;">
+                            <div class="table-header"><h2>Stock Levels</h2></div>
+                            <table>
+                                <thead>
+                                    <tr><th>Item</th><th>Category</th><th>Total</th><th>Available</th><th>Distributed</th></tr>
+                                </thead>
+                                <tbody id="rptStockTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- Inventory Section -->
             <div id="inventorySection" class="content-section">
+                <div class="section-header">
+                    <div>
+                        <h2>Relief Goods Inventory</h2>
+                        <p>Track and manage available relief supplies</p>
+                    </div>
+                </div>
+
+                <!-- Inventory Summary Cards -->
+                <div class="inventory-summary">
+                    <div class="inv-card">
+                        <h3 id="invTotalItems" class="inv-blue">0</h3>
+                        <p>Total Items</p>
+                        <span id="invItemTypes" class="inv-sub">0 item types</span>
+                    </div>
+                    <div class="inv-card">
+                        <h3 id="invAvailable" class="inv-green">0</h3>
+                        <p>Available</p>
+                        <span id="invAvailPercent" class="inv-sub">0% of total</span>
+                    </div>
+                    <div class="inv-card inv-highlight">
+                        <h3 id="invDistributed" class="inv-pink">0</h3>
+                        <p>Distributed</p>
+                        <span id="invDistPercent" class="inv-sub">0% of total</span>
+                    </div>
+                </div>
+
+                <!-- Stock Levels Table -->
                 <div class="table-container">
                     <div class="table-header">
-                        <h2>📦 Relief Items Inventory</h2>
+                        <h2>Stock Levels</h2>
                         <button class="btn btn-primary" onclick="openModal('itemModal')">+ Add Item</button>
                     </div>
                     <table>
                         <thead>
                             <tr>
-                                <th>ID</th>
                                 <th>Item Name</th>
                                 <th>Category</th>
-                                <th>Stock Quantity</th>
+                                <th>Total Stock</th>
+                                <th>Distributed</th>
+                                <th>Available</th>
+                                <th>Stock Level</th>
+                                <th>Location</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -246,26 +536,84 @@
                 </div>
             </div>
 
-            <!-- Distributions Section -->
+            <!-- Aid Distribution Section -->
             <div id="distributionsSection" class="content-section">
-                <div class="table-container">
-                    <div class="table-header">
-                        <h2>🎁 Aid Distributions</h2>
-                        <button class="btn btn-primary" onclick="openModal('distributionModal')">+ New Distribution</button>
+                <div class="section-header">
+                    <div>
+                        <h2>Aid Distribution</h2>
+                        <p>Record and track relief goods distribution to affected households</p>
                     </div>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Household ID</th>
-                                <th>Item ID</th>
-                                <th>Quantity</th>
-                                <th>Date</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="distributionsTable"></tbody>
-                    </table>
+                </div>
+
+                <!-- Tabs -->
+                <div class="dist-tabs">
+                    <button class="dist-tab active" onclick="showDistTab('distribute')">Aid Distribution</button>
+                    <button class="dist-tab" onclick="showDistTab('history')">Distribution History (<span id="historyCount">0</span>)</button>
+                </div>
+
+                <!-- Aid Distribution Tab -->
+                <div id="distributeTab" class="dist-tab-content active">
+                    <div class="dist-container">
+                        <!-- Step 1: Select Household -->
+                        <div class="dist-step">
+                            <h4>1. Select Household</h4>
+                            <p class="step-desc">Search for the family to receive assistance...</p>
+                            
+                            <div class="household-search-box">
+                                <input type="text" id="distHouseholdSearch" placeholder="Search by name or ID..." onkeyup="searchDistHouseholds()">
+                            </div>
+                            
+                            <div id="distHouseholdList" class="household-list"></div>
+                        </div>
+
+                        <!-- Step 2: Record Distribution -->
+                        <div class="dist-step">
+                            <h4>2. Record Distribution</h4>
+                            <p class="step-desc">Add items distributed to this household</p>
+                            
+                            <div id="selectedHouseholdInfo" class="selected-household" style="display:none;">
+                                <div class="selected-header">
+                                    <span class="selected-label">Selected:</span>
+                                    <span id="selectedHouseholdName" class="selected-name"></span>
+                                </div>
+                            </div>
+
+                            <form id="distForm">
+                                <input type="hidden" id="distHouseholdId" name="household_id">
+                                
+                                <div class="form-group">
+                                    <label>Item to Distribute <span class="required">*</span></label>
+                                    <select name="item_id" id="distItemSelect" required>
+                                        <option value="">Select item...</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>Quantity <span class="required">*</span></label>
+                                        <input type="number" name="quantity" min="1" value="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Unit</label>
+                                        <input type="text" name="unit" value="pcs" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Remarks</label>
+                                    <textarea name="remarks" rows="2" placeholder="Add any notes..."></textarea>
+                                </div>
+
+                                <button type="submit" class="btn btn-success btn-full">Complete Distribution</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Distribution History Tab -->
+                <div id="historyTab" class="dist-tab-content">
+                    <h3 style="margin-bottom:20px;">Distribution History</h3>
+                    <div id="distributionHistory"></div>
                 </div>
             </div>
         </div>
@@ -398,6 +746,64 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Distribute</button>
             </form>
+        </div>
+    </div>
+
+    <!-- Household Details Modal -->
+    <div id="householdDetailsModal" class="modal">
+        <div class="modal-content modal-details">
+            <div class="modal-header">
+                <h2>Household Details</h2>
+                <button class="close-btn" onclick="closeModal('householdDetailsModal')">&times;</button>
+            </div>
+            <div class="details-content">
+                <div class="details-row">
+                    <div class="details-field">
+                        <label>Household ID</label>
+                        <span id="detailHouseholdId" class="detail-value">-</span>
+                    </div>
+                    <div class="details-field">
+                        <label>Family Name</label>
+                        <span id="detailFamilyName" class="detail-value">-</span>
+                    </div>
+                </div>
+                <div class="details-row">
+                    <div class="details-field">
+                        <label>Head of Family</label>
+                        <span id="detailHeadOfFamily" class="detail-value">-</span>
+                    </div>
+                    <div class="details-field">
+                        <label>Contact Number</label>
+                        <span id="detailContactNumber" class="detail-value">-</span>
+                    </div>
+                </div>
+                <div class="details-row full">
+                    <div class="details-field">
+                        <label>Address</label>
+                        <span id="detailAddress" class="detail-value">-</span>
+                    </div>
+                </div>
+                <div class="details-row">
+                    <div class="details-field">
+                        <label>Number of Members</label>
+                        <span id="detailMemberCount" class="detail-value">-</span>
+                    </div>
+                    <div class="details-field">
+                        <label>Damage Status</label>
+                        <span id="detailDamageStatus" class="detail-value damage-status">-</span>
+                    </div>
+                </div>
+                <div class="details-row">
+                    <div class="details-field">
+                        <label>Date Assessed</label>
+                        <span id="detailDateAssessed" class="detail-value">-</span>
+                    </div>
+                    <div class="details-field">
+                        <label>Assessed By</label>
+                        <span id="detailAssessedBy" class="detail-value">-</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
