@@ -7,64 +7,35 @@ let editingId = null;
 async function api(endpoint, method = 'GET', data = null) {
     const options = {
         method,
-        headers: {
-            'Content-Type': 'application/json',
-        }
+        headers: { 'Content-Type': 'application/json' }
     };
-    
-    if (token) {
-        options.headers['Authorization'] = `Bearer ${token}`;
-    }
-    
-    if (data) {
-        options.body = JSON.stringify(data);
-    }
-    
-    console.log(`API ${method} ${endpoint}`, data);
+    if (token) options.headers['Authorization'] = `Bearer ${token}`;
+    if (data) options.body = JSON.stringify(data);
     
     const response = await fetch(`${API_BASE}${endpoint}`, options);
-    
-    if (response.status === 401) {
-        logout();
-        throw new Error('Unauthorized - Please login again');
-    }
-    
+    if (response.status === 401) { logout(); throw new Error('Unauthorized'); }
     if (!response.ok) {
-        let errorMsg = 'API Error';
-        try {
-            const error = await response.json();
-            console.error('API Error Response:', error);
-            errorMsg = error.detail || JSON.stringify(error);
-        } catch (e) {
-            errorMsg = `HTTP ${response.status}: ${response.statusText}`;
-        }
-        throw new Error(errorMsg);
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.detail || 'API Error');
     }
-    
     if (response.status === 204) return null;
     return response.json();
 }
 
-// Auth Functions
+// Auth
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const username = document.getElementById('username').value;
-    const password = document.getElementById('password').value;
-    
     try {
         const formData = new URLSearchParams();
-        formData.append('username', username);
-        formData.append('password', password);
+        formData.append('username', document.getElementById('username').value);
+        formData.append('password', document.getElementById('password').value);
         
         const response = await fetch(`${API_BASE}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: formData
         });
-        
-        if (!response.ok) {
-            throw new Error('Invalid credentials');
-        }
+        if (!response.ok) throw new Error('Invalid credentials');
         
         const data = await response.json();
         token = data.access_token;
@@ -92,9 +63,9 @@ function showApp() {
 }
 
 // Navigation
-document.querySelectorAll('nav button[data-section]').forEach(btn => {
+document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
         document.getElementById(`${btn.dataset.section}Section`).classList.add('active');
@@ -103,45 +74,147 @@ document.querySelectorAll('nav button[data-section]').forEach(btn => {
 });
 
 function loadSection(section) {
-    switch(section) {
-        case 'dashboard': loadDashboard(); break;
-        case 'households': loadHouseholds(); break;
-        case 'residents': loadResidents(); break;
-        case 'damage': loadDamageReports(); break;
-        case 'inventory': loadInventory(); break;
-        case 'distributions': loadDistributions(); break;
-    }
+    const loaders = {
+        dashboard: loadDashboard,
+        households: loadHouseholds,
+        residents: loadResidents,
+        damage: loadDamageReports,
+        inventory: loadInventory,
+        distributions: loadDistributions
+    };
+    if (loaders[section]) loaders[section]();
 }
 
-// Dashboard - Only overview stats
+
+// ==================== DASHBOARD ====================
 async function loadDashboard() {
     try {
-        const stats = await api('/reports/dashboard');
+        // Get all data
+        const [stats, households, reports, distributions, barangays] = await Promise.all([
+            api('/reports/dashboard'),
+            api('/households/'),
+            api('/damage-reports/'),
+            api('/distributions/'),
+            api('/reports/barangay-summary')
+        ]);
+
+        // Calculate stats
+        const totalPersons = households.reduce((sum, h) => sum + h.family_count, 0);
+        const totalDamaged = reports.filter(r => r.damage_level === 'Total').length;
+        const partialDamaged = reports.filter(r => ['Minor', 'Moderate', 'Severe'].includes(r.damage_level)).length;
+        const awaitingAid = stats.unserved_households;
+        const rate = stats.total_households > 0 ? ((stats.served_households / stats.total_households) * 100).toFixed(1) : 0;
+
+        // Update stat cards
         document.getElementById('totalHouseholds').textContent = stats.total_households;
+        document.getElementById('affectedPersons').textContent = totalPersons;
+        document.getElementById('totallyDamaged').textContent = totalDamaged;
+        document.getElementById('partiallyDamaged').textContent = partialDamaged;
         document.getElementById('servedHouseholds').textContent = stats.served_households;
-        document.getElementById('unservedHouseholds').textContent = stats.unserved_households;
-        document.getElementById('totalReports').textContent = stats.total_damage_reports;
-        document.getElementById('pendingVerifications').textContent = stats.pending_verifications;
+        document.getElementById('awaitingAid').textContent = awaitingAid;
         document.getElementById('totalDistributions').textContent = stats.total_distributions;
+        document.getElementById('distributionRate').textContent = rate + '%';
+
+        // Awaiting aid alert
+        const unservedHouseholds = households.filter(h => h.status === 'unserved');
+        document.getElementById('awaitingCount').textContent = unservedHouseholds.length;
+        
+        const awaitingList = document.getElementById('awaitingList');
+        awaitingList.innerHTML = unservedHouseholds.slice(0, 5).map(h => `
+            <div class="awaiting-item">
+                <span class="dot"></span>
+                <span class="name">${h.household_head} Family</span>
+                <span class="location">- ${h.barangay_location}</span>
+            </div>
+        `).join('');
+
+        // Barangay coverage
+        const coverageDiv = document.getElementById('barangayCoverage');
+        coverageDiv.innerHTML = barangays.map(b => {
+            const coverage = b.total_households > 0 ? Math.round((b.served / b.total_households) * 100) : 0;
+            const totalDmg = reports.filter(r => {
+                const hh = households.find(h => h.household_id === r.household_id);
+                return hh && hh.barangay_location === b.barangay && r.damage_level === 'Total';
+            }).length;
+            const partialDmg = reports.filter(r => {
+                const hh = households.find(h => h.household_id === r.household_id);
+                return hh && hh.barangay_location === b.barangay && r.damage_level !== 'Total';
+            }).length;
+            
+            return `
+                <div class="barangay-item">
+                    <div class="barangay-header">
+                        <span class="barangay-name">${b.barangay}</span>
+                        <span class="barangay-count">${b.total_households} households</span>
+                    </div>
+                    <div class="barangay-stats">
+                        <span>Served: <strong>${b.served}</strong></span>
+                        <span>Pending: <strong>${b.unserved}</strong></span>
+                        <span>Total Damage: <strong>${totalDmg}</strong></span>
+                        <span>Partial: <strong>${partialDmg}</strong></span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${coverage}%"></div>
+                    </div>
+                    <div class="coverage-percent">
+                        <span>Aid Coverage</span>
+                        <span>${coverage}%</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Recent activity
+        const activityDiv = document.getElementById('recentActivity');
+        const recentDist = distributions.slice(0, 2);
+        const recentReports = reports.slice(0, 2);
+        
+        let activities = [];
+        recentDist.forEach(d => {
+            const hh = households.find(h => h.household_id === d.household_id);
+            activities.push({
+                type: 'distribution',
+                title: `Aid distributed to ${hh ? hh.household_head : 'Unknown'} Family`,
+                subtitle: `Receipt - AID${String(d.distribution_id).padStart(3, '0')}`,
+                date: new Date(d.distribution_date)
+            });
+        });
+        recentReports.forEach(r => {
+            const hh = households.find(h => h.household_id === r.household_id);
+            activities.push({
+                type: 'assessment',
+                title: `${hh ? hh.household_head : 'Unknown'} Family assessed`,
+                subtitle: `${r.damage_level} damage - ${hh ? hh.barangay_location : ''}`,
+                date: new Date(r.report_date)
+            });
+        });
+        
+        activities.sort((a, b) => b.date - a.date);
+        
+        activityDiv.innerHTML = activities.slice(0, 4).map(a => `
+            <div class="activity-item">
+                <div class="activity-icon ${a.type}">
+                    ${a.type === 'distribution' ? '📦' : '📋'}
+                </div>
+                <div class="activity-content">
+                    <div class="activity-title">${a.title}</div>
+                    <div class="activity-subtitle">${a.subtitle}</div>
+                    <div class="activity-time">${a.date.toLocaleDateString()} ${a.date.toLocaleTimeString()}</div>
+                </div>
+            </div>
+        `).join('') || '<p style="color:#666;font-size:0.9rem;">No recent activity</p>';
+
     } catch (error) {
         console.error('Error loading dashboard:', error);
     }
 }
-
-function getDamageBadge(level) {
-    const badges = { Minor: 'info', Moderate: 'warning', Severe: 'danger', Total: 'danger' };
-    return badges[level] || 'info';
-}
-
-
 
 
 // ==================== HOUSEHOLDS ====================
 async function loadHouseholds() {
     try {
         const households = await api('/households/');
-        const tbody = document.getElementById('householdsTable');
-        tbody.innerHTML = households.map(h => `
+        document.getElementById('householdsTable').innerHTML = households.map(h => `
             <tr>
                 <td>${h.household_id}</td>
                 <td>${h.household_head}</td>
@@ -149,15 +222,21 @@ async function loadHouseholds() {
                 <td>${h.family_count}</td>
                 <td><span class="badge badge-${h.status === 'served' ? 'success' : 'warning'}">${h.status}</span></td>
                 <td class="actions">
-                    <button class="btn btn-${h.status === 'served' ? 'warning' : 'success'} btn-sm" onclick="toggleStatus(${h.household_id}, '${h.status}')">${h.status === 'served' ? 'Mark Unserved' : 'Mark Served'}</button>
+                    <button class="btn btn-${h.status === 'served' ? 'warning' : 'success'} btn-sm" onclick="toggleStatus(${h.household_id}, '${h.status}')">${h.status === 'served' ? 'Unserve' : 'Serve'}</button>
                     <button class="btn btn-primary btn-sm" onclick="editHousehold(${h.household_id}, '${h.household_head}', '${h.barangay_location}', ${h.family_count})">Edit</button>
                     <button class="btn btn-danger btn-sm" onclick="deleteHousehold(${h.household_id})">Delete</button>
                 </td>
             </tr>
         `).join('');
-    } catch (error) {
-        console.error('Error loading households:', error);
-    }
+    } catch (error) { console.error('Error:', error); }
+}
+
+async function toggleStatus(id, status) {
+    try {
+        await api(`/households/${id}`, 'PUT', { status: status === 'served' ? 'unserved' : 'served' });
+        loadHouseholds();
+        loadDashboard();
+    } catch (error) { alert('Error: ' + error.message); }
 }
 
 function editHousehold(id, head, barangay, count) {
@@ -169,57 +248,31 @@ function editHousehold(id, head, barangay, count) {
     openModal('householdModal');
 }
 
-async function toggleStatus(id, currentStatus) {
-    const newStatus = currentStatus === 'served' ? 'unserved' : 'served';
-    try {
-        await api(`/households/${id}`, 'PUT', { status: newStatus });
-        loadHouseholds();
-        loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
-}
-
 document.getElementById('householdForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData);
+    const data = Object.fromEntries(new FormData(e.target));
     data.family_count = parseInt(data.family_count);
-    
     try {
-        if (editingId) {
-            await api(`/households/${editingId}`, 'PUT', data);
-        } else {
-            await api('/households/', 'POST', data);
-        }
+        await api(editingId ? `/households/${editingId}` : '/households/', editingId ? 'PUT' : 'POST', data);
         closeModal('householdModal');
         e.target.reset();
         editingId = null;
-        document.querySelector('#householdModal .modal-header h2').textContent = 'Add Household';
         loadHouseholds();
         loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    } catch (error) { alert('Error: ' + error.message); }
 });
 
 async function deleteHousehold(id) {
     if (!confirm('Delete this household?')) return;
-    try {
-        await api(`/households/${id}`, 'DELETE');
-        loadHouseholds();
-        loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    try { await api(`/households/${id}`, 'DELETE'); loadHouseholds(); loadDashboard(); }
+    catch (error) { alert('Error: ' + error.message); }
 }
 
 // ==================== RESIDENTS ====================
 async function loadResidents() {
     try {
         const residents = await api('/residents/');
-        const tbody = document.getElementById('residentsTable');
-        tbody.innerHTML = residents.map(r => `
+        document.getElementById('residentsTable').innerHTML = residents.map(r => `
             <tr>
                 <td>${r.resident_id}</td>
                 <td>${r.full_name}</td>
@@ -232,9 +285,7 @@ async function loadResidents() {
                 </td>
             </tr>
         `).join('');
-    } catch (error) {
-        console.error('Error loading residents:', error);
-    }
+    } catch (error) { console.error('Error:', error); }
 }
 
 function editResident(id, name, address, contact, householdId) {
@@ -249,34 +300,21 @@ function editResident(id, name, address, contact, householdId) {
 
 document.getElementById('residentForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData);
+    const data = Object.fromEntries(new FormData(e.target));
     data.household_id = parseInt(data.household_id);
-    
     try {
-        if (editingId) {
-            await api(`/residents/${editingId}`, 'PUT', data);
-        } else {
-            await api('/residents/', 'POST', data);
-        }
+        await api(editingId ? `/residents/${editingId}` : '/residents/', editingId ? 'PUT' : 'POST', data);
         closeModal('residentModal');
         e.target.reset();
         editingId = null;
-        document.querySelector('#residentModal .modal-header h2').textContent = 'Add Resident';
         loadResidents();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    } catch (error) { alert('Error: ' + error.message); }
 });
 
 async function deleteResident(id) {
     if (!confirm('Delete this resident?')) return;
-    try {
-        await api(`/residents/${id}`, 'DELETE');
-        loadResidents();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    try { await api(`/residents/${id}`, 'DELETE'); loadResidents(); }
+    catch (error) { alert('Error: ' + error.message); }
 }
 
 
@@ -284,8 +322,7 @@ async function deleteResident(id) {
 async function loadDamageReports() {
     try {
         const reports = await api('/damage-reports/');
-        const tbody = document.getElementById('damageTable');
-        tbody.innerHTML = reports.map(r => `
+        document.getElementById('damageTable').innerHTML = reports.map(r => `
             <tr>
                 <td>${r.damage_id}</td>
                 <td>${r.household_id}</td>
@@ -293,20 +330,21 @@ async function loadDamageReports() {
                 <td>${r.description || '-'}</td>
                 <td><span class="badge badge-${getStatusBadge(r.verification_status)}">${r.verification_status}</span></td>
                 <td class="actions">
-                    <button class="btn btn-primary btn-sm" onclick="editDamageReport(${r.damage_id}, ${r.household_id}, '${r.damage_level}', '${r.description || ''}')">Edit</button>
-                    <button class="btn btn-success btn-sm" onclick="verifyReport(${r.damage_id})">Verify</button>
+                    ${r.verification_status === 'Pending' ? `<button class="btn btn-success btn-sm" onclick="verifyReport(${r.damage_id})">Verify</button>` : ''}
+                    <button class="btn btn-primary btn-sm" onclick="editDamageReport(${r.damage_id}, ${r.household_id}, '${r.damage_level}', '${(r.description || '').replace(/'/g, "\\'")}')">Edit</button>
                     <button class="btn btn-danger btn-sm" onclick="deleteDamageReport(${r.damage_id})">Delete</button>
                 </td>
             </tr>
         `).join('');
-    } catch (error) {
-        console.error('Error loading damage reports:', error);
-    }
+    } catch (error) { console.error('Error:', error); }
+}
+
+function getDamageBadge(level) {
+    return { Minor: 'info', Moderate: 'warning', Severe: 'danger', Total: 'danger' }[level] || 'info';
 }
 
 function getStatusBadge(status) {
-    const badges = { Pending: 'warning', Verified: 'success', Rejected: 'danger' };
-    return badges[status] || 'info';
+    return { Pending: 'warning', Verified: 'success', Rejected: 'danger' }[status] || 'info';
 }
 
 function editDamageReport(id, householdId, level, description) {
@@ -320,58 +358,37 @@ function editDamageReport(id, householdId, level, description) {
 
 document.getElementById('damageForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData);
+    const data = Object.fromEntries(new FormData(e.target));
     data.household_id = parseInt(data.household_id);
-    
     try {
-        if (editingId) {
-            await api(`/damage-reports/${editingId}`, 'PUT', data);
-        } else {
-            await api('/damage-reports/', 'POST', data);
-        }
+        await api(editingId ? `/damage-reports/${editingId}` : '/damage-reports/', editingId ? 'PUT' : 'POST', data);
         closeModal('damageModal');
         e.target.reset();
         editingId = null;
-        document.querySelector('#damageModal .modal-header h2').textContent = 'Add Damage Report';
         loadDamageReports();
         loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    } catch (error) { alert('Error: ' + error.message); }
 });
 
 async function verifyReport(id) {
     try {
-        await api('/verifications/', 'POST', {
-            damage_id: id,
-            verification_notes: 'Verified via web interface',
-            new_status: 'Verified'
-        });
+        await api('/verifications/', 'POST', { damage_id: id, verification_notes: 'Verified', new_status: 'Verified' });
         loadDamageReports();
         loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    } catch (error) { alert('Error: ' + error.message); }
 }
 
 async function deleteDamageReport(id) {
-    if (!confirm('Delete this damage report?')) return;
-    try {
-        await api(`/damage-reports/${id}`, 'DELETE');
-        loadDamageReports();
-        loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    if (!confirm('Delete this report?')) return;
+    try { await api(`/damage-reports/${id}`, 'DELETE'); loadDamageReports(); loadDashboard(); }
+    catch (error) { alert('Error: ' + error.message); }
 }
 
 // ==================== INVENTORY ====================
 async function loadInventory() {
     try {
         const items = await api('/relief-items/');
-        const tbody = document.getElementById('inventoryTable');
-        tbody.innerHTML = items.map(i => `
+        document.getElementById('inventoryTable').innerHTML = items.map(i => `
             <tr>
                 <td>${i.item_id}</td>
                 <td>${i.item_name}</td>
@@ -383,9 +400,7 @@ async function loadInventory() {
                 </td>
             </tr>
         `).join('');
-    } catch (error) {
-        console.error('Error loading inventory:', error);
-    }
+    } catch (error) { console.error('Error:', error); }
 }
 
 function editItem(id, name, category, quantity) {
@@ -399,43 +414,28 @@ function editItem(id, name, category, quantity) {
 
 document.getElementById('itemForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData);
+    const data = Object.fromEntries(new FormData(e.target));
     data.stock_quantity = parseInt(data.stock_quantity);
-    
     try {
-        if (editingId) {
-            await api(`/relief-items/${editingId}`, 'PUT', data);
-        } else {
-            await api('/relief-items/', 'POST', data);
-        }
+        await api(editingId ? `/relief-items/${editingId}` : '/relief-items/', editingId ? 'PUT' : 'POST', data);
         closeModal('itemModal');
         e.target.reset();
         editingId = null;
-        document.querySelector('#itemModal .modal-header h2').textContent = 'Add Relief Item';
         loadInventory();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    } catch (error) { alert('Error: ' + error.message); }
 });
 
 async function deleteItem(id) {
     if (!confirm('Delete this item?')) return;
-    try {
-        await api(`/relief-items/${id}`, 'DELETE');
-        loadInventory();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    try { await api(`/relief-items/${id}`, 'DELETE'); loadInventory(); }
+    catch (error) { alert('Error: ' + error.message); }
 }
-
 
 // ==================== DISTRIBUTIONS ====================
 async function loadDistributions() {
     try {
         const distributions = await api('/distributions/');
-        const tbody = document.getElementById('distributionsTable');
-        tbody.innerHTML = distributions.map(d => `
+        document.getElementById('distributionsTable').innerHTML = distributions.map(d => `
             <tr>
                 <td>${d.distribution_id}</td>
                 <td>${d.household_id}</td>
@@ -447,19 +447,15 @@ async function loadDistributions() {
                 </td>
             </tr>
         `).join('');
-    } catch (error) {
-        console.error('Error loading distributions:', error);
-    }
+    } catch (error) { console.error('Error:', error); }
 }
 
 document.getElementById('distributionForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData);
+    const data = Object.fromEntries(new FormData(e.target));
     data.household_id = parseInt(data.household_id);
     data.item_id = parseInt(data.item_id);
     data.quantity = parseInt(data.quantity);
-    
     try {
         await api('/distributions/?allow_duplicate=true', 'POST', data);
         closeModal('distributionModal');
@@ -467,53 +463,28 @@ document.getElementById('distributionForm').addEventListener('submit', async (e)
         loadDistributions();
         loadDashboard();
         loadInventory();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    } catch (error) { alert('Error: ' + error.message); }
 });
 
 async function deleteDistribution(id) {
     if (!confirm('Delete this distribution?')) return;
-    try {
-        await api(`/distributions/${id}`, 'DELETE');
-        loadDistributions();
-        loadDashboard();
-    } catch (error) {
-        alert('Error: ' + error.message);
-    }
+    try { await api(`/distributions/${id}`, 'DELETE'); loadDistributions(); loadDashboard(); }
+    catch (error) { alert('Error: ' + error.message); }
 }
 
-// ==================== MODAL FUNCTIONS ====================
-function openModal(id) {
-    document.getElementById(id).classList.add('active');
-}
+// ==================== MODALS ====================
+function openModal(id) { document.getElementById(id).classList.add('active'); }
 
 function closeModal(id) {
     document.getElementById(id).classList.remove('active');
     editingId = null;
-    // Reset modal titles
-    const modalTitles = {
-        'householdModal': 'Add Household',
-        'residentModal': 'Add Resident',
-        'damageModal': 'Add Damage Report',
-        'itemModal': 'Add Relief Item',
-        'distributionModal': 'New Distribution'
-    };
-    if (modalTitles[id]) {
-        document.querySelector(`#${id} .modal-header h2`).textContent = modalTitles[id];
-    }
+    const titles = { householdModal: 'Add Household', residentModal: 'Add Resident', damageModal: 'Add Damage Report', itemModal: 'Add Relief Item', distributionModal: 'New Distribution' };
+    if (titles[id]) document.querySelector(`#${id} .modal-header h2`).textContent = titles[id];
 }
 
-// Close modal when clicking outside
 document.querySelectorAll('.modal').forEach(modal => {
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) {
-            closeModal(modal.id);
-        }
-    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(modal.id); });
 });
 
-// Check auth on load
-if (token) {
-    showApp();
-}
+// Init
+if (token) showApp();

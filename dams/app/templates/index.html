@@ -7,11 +7,6 @@
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <header>
-        <h1>🏠 DAMS - Damage and Assistance Management System</h1>
-        <p>Centralized disaster response and relief management</p>
-    </header>
-
     <!-- Login Section -->
     <div id="loginSection" class="section active">
         <div class="login-container">
@@ -38,44 +33,95 @@
 
     <!-- Main App Section -->
     <div id="appSection" class="section">
+        <header>
+            <div class="header-content">
+                <div>
+                    <h1>DAMS - Damage and Assistance Management System</h1>
+                    <p>Centralized disaster response and relief management</p>
+                </div>
+                <button id="logoutBtn" class="logout-btn">Log out</button>
+            </div>
+        </header>
+
         <nav>
-            <button class="active" data-section="dashboard">📊 Dashboard</button>
-            <button data-section="households">🏠 Households</button>
-            <button data-section="residents">👥 Residents</button>
-            <button data-section="damage">⚠️ Damage Reports</button>
-            <button data-section="inventory">📦 Inventory</button>
-            <button data-section="distributions">🎁 Distributions</button>
-            <button id="logoutBtn" style="margin-left:auto;background:#e74c3c;color:white;">Logout</button>
+            <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+            <button class="nav-btn" data-section="households">Households</button>
+            <button class="nav-btn" data-section="residents">Data Entry</button>
+            <button class="nav-btn" data-section="distributions">Aid Distribution</button>
+            <button class="nav-btn" data-section="inventory">Inventory</button>
+            <button class="nav-btn" data-section="damage">Damage Reports</button>
         </nav>
 
         <div class="container">
-            <!-- Dashboard - Only Overview Stats -->
+            <!-- Dashboard -->
             <div id="dashboardSection" class="content-section active">
-                <h2 style="margin:20px 0;">📊 Dashboard Overview</h2>
-                <div class="dashboard-grid">
-                    <div class="stat-card">
+                <div class="dashboard-header">
+                    <h2>Dashboard Response Overview</h2>
+                    <p>Real-time tracking of affected households and relief distribution</p>
+                </div>
+
+                <!-- Stats Row 1 -->
+                <div class="stats-grid">
+                    <div class="stat-card purple">
                         <h3 id="totalHouseholds">0</h3>
                         <p>Total Households</p>
                     </div>
-                    <div class="stat-card success">
+                    <div class="stat-card blue">
+                        <h3 id="affectedPersons">0</h3>
+                        <p>Affected Persons</p>
+                    </div>
+                    <div class="stat-card red">
+                        <h3 id="totallyDamaged">0</h3>
+                        <p>Totally Damaged</p>
+                    </div>
+                    <div class="stat-card pink">
+                        <h3 id="partiallyDamaged">0</h3>
+                        <p>Partially Damaged</p>
+                    </div>
+                </div>
+
+                <!-- Stats Row 2 -->
+                <div class="stats-grid">
+                    <div class="stat-card teal">
                         <h3 id="servedHouseholds">0</h3>
-                        <p>Served Households</p>
+                        <p>Households Served</p>
                     </div>
-                    <div class="stat-card danger">
-                        <h3 id="unservedHouseholds">0</h3>
-                        <p>Unserved Households</p>
+                    <div class="stat-card gray">
+                        <h3 id="awaitingAid">0</h3>
+                        <p>Awaiting Aid</p>
                     </div>
-                    <div class="stat-card">
-                        <h3 id="totalReports">0</h3>
-                        <p>Damage Reports</p>
-                    </div>
-                    <div class="stat-card warning">
-                        <h3 id="pendingVerifications">0</h3>
-                        <p>Pending Verifications</p>
-                    </div>
-                    <div class="stat-card">
+                    <div class="stat-card purple">
                         <h3 id="totalDistributions">0</h3>
-                        <p>Total Distributions</p>
+                        <p>Aid Distributions</p>
+                    </div>
+                    <div class="stat-card green">
+                        <h3 id="distributionRate">0%</h3>
+                        <p>Distribution Rate</p>
+                    </div>
+                </div>
+
+                <!-- Alert Box -->
+                <div class="alert-box" id="alertBox">
+                    <div class="alert-header">
+                        <span class="alert-icon">⚠️</span>
+                        <strong><span id="awaitingCount">0</span> Households Awaiting Aid Distribution</strong>
+                    </div>
+                    <p>These families have been assessed and need assistance. Priority should be given to totally damaged households.</p>
+                    <div id="awaitingList" class="awaiting-list"></div>
+                </div>
+
+                <!-- Bottom Section -->
+                <div class="dashboard-bottom">
+                    <!-- Coverage by Barangay -->
+                    <div class="coverage-section">
+                        <h3>Coverage by Barangay</h3>
+                        <div id="barangayCoverage"></div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="activity-section">
+                        <h3>Recent Activity</h3>
+                        <div id="recentActivity"></div>
                     </div>
                 </div>
             </div>
@@ -103,7 +149,7 @@
                 </div>
             </div>
 
-            <!-- Residents Section -->
+            <!-- Residents/Data Entry Section -->
             <div id="residentsSection" class="content-section">
                 <div class="table-container">
                     <div class="table-header">
@@ -196,9 +242,7 @@
         </div>
     </div>
 
-
     <!-- Modals -->
-    <!-- Household Modal -->
     <div id="householdModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -223,7 +267,6 @@
         </div>
     </div>
 
-    <!-- Resident Modal -->
     <div id="residentModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -252,7 +295,6 @@
         </div>
     </div>
 
-    <!-- Damage Report Modal -->
     <div id="damageModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -282,7 +324,6 @@
         </div>
     </div>
 
-    <!-- Relief Item Modal -->
     <div id="itemModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
@@ -307,7 +348,6 @@
         </div>
     </div>
 
-    <!-- Distribution Modal -->
     <div id="distributionModal" class="modal">
         <div class="modal-content">
             <div class="modal-header">
