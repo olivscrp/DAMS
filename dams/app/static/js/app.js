@@ -211,25 +211,102 @@ async function loadDashboard() {
 
 
 // ==================== HOUSEHOLDS ====================
+let allHouseholds = [];
+let allDamageReports = [];
+
 async function loadHouseholds() {
     try {
-        const households = await api('/households/');
-        document.getElementById('householdsTable').innerHTML = households.map(h => `
-            <tr>
-                <td>${h.household_id}</td>
-                <td>${h.household_head}</td>
-                <td>${h.barangay_location}</td>
-                <td>${h.family_count}</td>
-                <td><span class="badge badge-${h.status === 'served' ? 'success' : 'warning'}">${h.status}</span></td>
-                <td class="actions">
-                    <button class="btn btn-${h.status === 'served' ? 'warning' : 'success'} btn-sm" onclick="toggleStatus(${h.household_id}, '${h.status}')">${h.status === 'served' ? 'Unserve' : 'Serve'}</button>
-                    <button class="btn btn-primary btn-sm" onclick="editHousehold(${h.household_id}, '${h.household_head}', '${h.barangay_location}', ${h.family_count})">Edit</button>
-                    <button class="btn btn-danger btn-sm" onclick="deleteHousehold(${h.household_id})">Delete</button>
-                </td>
-            </tr>
-        `).join('');
+        const [households, reports] = await Promise.all([
+            api('/households/'),
+            api('/damage-reports/')
+        ]);
+        
+        allHouseholds = households;
+        allDamageReports = reports;
+        
+        // Populate barangay filter
+        const barangays = [...new Set(households.map(h => h.barangay_location))];
+        const filterBarangay = document.getElementById('filterBarangay');
+        filterBarangay.innerHTML = '<option value="">All Barangays</option>' + 
+            barangays.map(b => `<option value="${b}">${b}</option>`).join('');
+        
+        renderHouseholds();
     } catch (error) { console.error('Error:', error); }
 }
+
+function renderHouseholds() {
+    const searchTerm = document.getElementById('householdSearch').value.toLowerCase();
+    const filterBarangay = document.getElementById('filterBarangay').value;
+    const filterDamage = document.getElementById('filterDamage').value;
+    const filterAidStatus = document.getElementById('filterAidStatus').value;
+    
+    let filtered = allHouseholds.filter(h => {
+        // Search filter
+        const matchSearch = !searchTerm || 
+            h.household_head.toLowerCase().includes(searchTerm) ||
+            h.barangay_location.toLowerCase().includes(searchTerm) ||
+            `HH-0-${String(h.household_id).padStart(3, '0')}`.toLowerCase().includes(searchTerm);
+        
+        // Barangay filter
+        const matchBarangay = !filterBarangay || h.barangay_location === filterBarangay;
+        
+        // Aid status filter
+        const matchAid = !filterAidStatus || h.status === filterAidStatus;
+        
+        // Damage filter
+        const damageReport = allDamageReports.find(r => r.household_id === h.household_id);
+        const damageLevel = damageReport ? (damageReport.damage_level === 'Total' ? 'Total' : 'Partial') : 'None';
+        const matchDamage = !filterDamage || damageLevel === filterDamage;
+        
+        return matchSearch && matchBarangay && matchAid && matchDamage;
+    });
+    
+    document.getElementById('householdCount').textContent = `${filtered.length} households`;
+    
+    document.getElementById('householdsTable').innerHTML = filtered.map(h => {
+        const damageReport = allDamageReports.find(r => r.household_id === h.household_id);
+        const damageLevel = damageReport ? damageReport.damage_level : null;
+        const damageDisplay = damageLevel === 'Total' ? 'TOTAL' : (damageLevel ? 'PARTIAL' : '-');
+        const damageClass = damageLevel === 'Total' ? 'damage-total' : (damageLevel ? 'damage-partial' : 'damage-none');
+        
+        return `
+            <tr>
+                <td><span class="household-id">HH-0-${String(h.household_id).padStart(3, '0')}</span></td>
+                <td>
+                    <div class="family-cell">
+                        <span class="family-name">${h.household_head.split(' ').pop()} Family</span>
+                        <span class="family-head">${h.household_head}</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="location-cell">
+                        <span class="location-barangay">${h.barangay_location}</span>
+                        <span class="location-address">Address on file</span>
+                    </div>
+                </td>
+                <td style="text-align:center;">${h.family_count}</td>
+                <td><span class="${damageClass}">${damageDisplay}</span></td>
+                <td><span class="${h.status === 'served' ? 'aid-received' : 'aid-awaiting'}">${h.status === 'served' ? 'Received' : 'Awaiting'}</span></td>
+                <td>
+                    <span class="view-details-link" onclick="viewHouseholdDetails(${h.household_id})">View Details</span>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function viewHouseholdDetails(id) {
+    const h = allHouseholds.find(hh => hh.household_id === id);
+    if (h) {
+        editHousehold(id, h.household_head, h.barangay_location, h.family_count);
+    }
+}
+
+// Add event listeners for filters
+document.getElementById('householdSearch')?.addEventListener('input', renderHouseholds);
+document.getElementById('filterBarangay')?.addEventListener('change', renderHouseholds);
+document.getElementById('filterDamage')?.addEventListener('change', renderHouseholds);
+document.getElementById('filterAidStatus')?.addEventListener('change', renderHouseholds);
 
 async function toggleStatus(id, status) {
     try {
@@ -487,4 +564,17 @@ document.querySelectorAll('.modal').forEach(modal => {
 });
 
 // Init
+document.addEventListener('DOMContentLoaded', () => {
+    // Add filter event listeners
+    const searchInput = document.getElementById('householdSearch');
+    const filterBarangay = document.getElementById('filterBarangay');
+    const filterDamage = document.getElementById('filterDamage');
+    const filterAidStatus = document.getElementById('filterAidStatus');
+    
+    if (searchInput) searchInput.addEventListener('input', renderHouseholds);
+    if (filterBarangay) filterBarangay.addEventListener('change', renderHouseholds);
+    if (filterDamage) filterDamage.addEventListener('change', renderHouseholds);
+    if (filterAidStatus) filterAidStatus.addEventListener('change', renderHouseholds);
+});
+
 if (token) showApp();

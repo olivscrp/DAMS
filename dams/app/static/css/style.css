@@ -555,3 +555,154 @@ tr:hover {
         flex-wrap: wrap;
     }
 }
+
+
+/* Section Header */
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.section-header h2 {
+    font-size: 1.5rem;
+    color: #333;
+    margin-bottom: 5px;
+}
+
+.section-header p {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+/* Search and Filter Box */
+.search-filter-box {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #e5e7eb;
+    border-radius: 25px;
+    font-size: 0.9rem;
+    margin-bottom: 15px;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #5b4b8a;
+}
+
+.filters-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.filters-row > span:first-child {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.filter-select {
+    padding: 8px 15px;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    color: #333;
+    background: white;
+    cursor: pointer;
+}
+
+.filter-select:focus {
+    outline: none;
+    border-color: #5b4b8a;
+}
+
+.result-count {
+    margin-left: auto;
+    color: #666;
+    font-size: 0.85rem;
+}
+
+/* Enhanced Table Styles */
+.family-cell {
+    display: flex;
+    flex-direction: column;
+}
+
+.family-name {
+    font-weight: 600;
+    color: #333;
+}
+
+.family-head {
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.location-cell {
+    display: flex;
+    flex-direction: column;
+}
+
+.location-barangay {
+    font-weight: 500;
+    color: #333;
+}
+
+.location-address {
+    font-size: 0.8rem;
+    color: #666;
+}
+
+.damage-total {
+    color: #ef4444;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.damage-partial {
+    color: #f59e0b;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.damage-none {
+    color: #6b7280;
+    font-size: 0.85rem;
+}
+
+.aid-received {
+    color: #22c55e;
+    font-size: 0.85rem;
+}
+
+.aid-awaiting {
+    color: #f59e0b;
+    font-size: 0.85rem;
+}
+
+.view-details-link {
+    color: #3b82f6;
+    text-decoration: none;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.view-details-link:hover {
+    text-decoration: underline;
+}
+
+/* Household ID format */
+.household-id {
+    font-family: monospace;
+    color: #666;
+}
