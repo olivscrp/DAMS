@@ -969,19 +969,18 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 -- ============================================================================
 -- SECTION 10: SEED DATA
 -- ============================================================================
--- NOTE: User passwords use BCRYPT hashing (generated via Python script)
--- After running this SQL, run: python seed_users.py
--- This will create users with proper bcrypt hashes
+-- Password for all users: password123
+-- Hashes generated using BCRYPT with cost factor 12
+-- Each hash has a unique salt embedded (first 22 chars after $2b$12$)
 -- ============================================================================
 
--- Placeholder users (passwords will be set by seed_users.py with BCRYPT)
--- These use a temporary placeholder hash - run seed_users.py to set real bcrypt hashes
+-- Users with BCRYPT password hashes (password: password123)
 INSERT INTO users (full_name, username, password_hash, role, is_active) VALUES
-('System Administrator', 'admin', '$2b$12$PLACEHOLDER_RUN_SEED_USERS_PY_TO_SET_REAL_BCRYPT_HASH', 'Admin', TRUE),
-('Juan Dela Cruz', 'encoder1', '$2b$12$PLACEHOLDER_RUN_SEED_USERS_PY_TO_SET_REAL_BCRYPT_HASH', 'Encoder', TRUE),
-('Maria Santos', 'encoder2', '$2b$12$PLACEHOLDER_RUN_SEED_USERS_PY_TO_SET_REAL_BCRYPT_HASH', 'Encoder', TRUE),
-('Pedro Reyes', 'responder1', '$2b$12$PLACEHOLDER_RUN_SEED_USERS_PY_TO_SET_REAL_BCRYPT_HASH', 'Responder', TRUE),
-('Ana Garcia', 'responder2', '$2b$12$PLACEHOLDER_RUN_SEED_USERS_PY_TO_SET_REAL_BCRYPT_HASH', 'Responder', TRUE);
+('System Administrator', 'admin', '$2b$12$PGSJdZM65CmJxL3Rx4P08uQ4FYDPWTvZJcrAh4mLllq9I0eolChde', 'Admin', TRUE),
+('Juan Dela Cruz', 'encoder1', '$2b$12$bVipnI3aQEVIc4Ih18JEiuRqw/6fHE.EPgViiTu5k7SVOs9u23vhy', 'Encoder', TRUE),
+('Maria Santos', 'encoder2', '$2b$12$Dzq.Na9PxwPWtfHXihw0gekeTaR1fwtetFZgBIXe7oK0OhtkvNGDq', 'Encoder', TRUE),
+('Pedro Reyes', 'responder1', '$2b$12$kLTHE0gw3TDZ9PEjay7ih.32fvj1qW8b3EdOlcFgBPY.Cg6NQMdfS', 'Responder', TRUE),
+('Ana Garcia', 'responder2', '$2b$12$5e1nYz0AoTrvpE5VZ8fD2eofeF2H/4Icgr6SZAGrm1zI1jBnKKtyK', 'Responder', TRUE);
 
 -- Insert sample households
 INSERT INTO households (household_head, barangay_location, family_count, status, priority_level, created_by) VALUES
