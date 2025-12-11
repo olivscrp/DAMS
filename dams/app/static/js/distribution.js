@@ -5,6 +5,7 @@
 let distHouseholds = [];
 let distItems = [];
 let selectedDistHousehold = null;
+let selectedDistItems = []; // Stack of items to distribute
 
 async function loadDistributions() {
     try {
@@ -126,6 +127,63 @@ function showDistTab(tab) {
     }
 }
 
+// Add item to the stack
+function addDistItem() {
+    const select = document.getElementById('distItemSelect');
+    const qtyInput = document.getElementById('distItemQty');
+    const itemId = parseInt(select.value);
+    const qty = parseInt(qtyInput.value) || 1;
+    
+    if (!itemId) {
+        alert('Please select an item');
+        return;
+    }
+    
+    const item = distItems.find(i => i.item_id === itemId);
+    if (!item) return;
+    
+    // Check if item already in stack
+    const existing = selectedDistItems.find(i => i.item_id === itemId);
+    if (existing) {
+        existing.quantity += qty;
+    } else {
+        selectedDistItems.push({
+            item_id: itemId,
+            item_name: item.item_name,
+            quantity: qty,
+            unit: getUnit(item.category)
+        });
+    }
+    
+    renderDistItemsList();
+    select.value = '';
+    qtyInput.value = 1;
+}
+
+// Remove item from stack
+function removeDistItem(itemId) {
+    selectedDistItems = selectedDistItems.filter(i => i.item_id !== itemId);
+    renderDistItemsList();
+}
+
+// Render the stacked items list
+function renderDistItemsList() {
+    const container = document.getElementById('distItemsList');
+    if (!container) return;
+    
+    if (selectedDistItems.length === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    container.innerHTML = selectedDistItems.map(item => `
+        <div class="dist-item-row">
+            <span class="dist-item-name">${item.item_name} - ${item.quantity} ${item.unit}</span>
+            <button type="button" class="btn-remove-item" onclick="removeDistItem(${item.item_id})">🗑</button>
+        </div>
+    `).join('');
+}
+
 document.getElementById('distForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     
@@ -134,19 +192,27 @@ document.getElementById('distForm')?.addEventListener('submit', async (e) => {
         return;
     }
     
-    const formData = new FormData(e.target);
-    const data = {
-        household_id: parseInt(formData.get('household_id')),
-        item_id: parseInt(formData.get('item_id')),
-        quantity: parseInt(formData.get('quantity'))
-    };
+    if (selectedDistItems.length === 0) {
+        alert('Please add at least one item');
+        return;
+    }
     
     try {
-        await api('/distributions/?allow_duplicate=true', 'POST', data);
+        // Submit each item in the stack
+        for (const item of selectedDistItems) {
+            await api('/distributions/?allow_duplicate=true', 'POST', {
+                household_id: selectedDistHousehold,
+                item_id: item.item_id,
+                quantity: item.quantity
+            });
+        }
+        
         alert('Distribution recorded!');
         e.target.reset();
         selectedDistHousehold = null;
+        selectedDistItems = [];
         document.getElementById('selectedHouseholdInfo').style.display = 'none';
+        renderDistItemsList();
         loadDistributions();
         loadDashboard();
         loadInventory();

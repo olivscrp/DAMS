@@ -40,26 +40,27 @@
                     <input type="hidden" id="distHouseholdId" name="household_id">
                     
                     <div class="form-group">
-                        <label>Item <span class="required">*</span></label>
-                        <select name="item_id" id="distItemSelect" required>
-                            <option value="">Select item...</option>
-                        </select>
+                        <label>Add Relief Items</label>
+                        <div class="item-add-row">
+                            <select id="distItemSelect">
+                                <option value="">Select Items</option>
+                            </select>
+                            <input type="number" id="distItemQty" min="1" value="1" style="width:70px;">
+                            <button type="button" class="btn btn-primary btn-add-item" onclick="addDistItem()">+</button>
+                        </div>
                     </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Quantity <span class="required">*</span></label>
-                            <input type="number" name="quantity" min="1" value="1" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Unit</label>
-                            <input type="text" name="unit" value="pcs" readonly>
-                        </div>
+                    <!-- Stacked Items List -->
+                    <div id="distItemsList" class="dist-items-list"></div>
+
+                    <div class="form-group">
+                        <label>Distributed By</label>
+                        <input type="text" name="distributed_by" placeholder="Name and organization (e.g., DSWD Team A)">
                     </div>
 
                     <div class="form-group">
-                        <label>Remarks</label>
-                        <textarea name="remarks" rows="2" placeholder="Notes..."></textarea>
+                        <label>Notes (Optional)</label>
+                        <textarea name="remarks" rows="2" placeholder="Additional notes or observations"></textarea>
                     </div>
 
                     <button type="submit" class="btn btn-success btn-full">Complete Distribution</button>
