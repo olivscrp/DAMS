@@ -184,20 +184,22 @@ CREATE TABLE audit_log (
     ip_address VARCHAR(45)
 );
 
--- Barangays table
--- Stores list of barangays for dropdown selection
-CREATE TABLE barangays (
-    barangay_id SERIAL PRIMARY KEY,
-    name VARCHAR(100) UNIQUE NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
 -- Municipalities table
 -- Stores list of municipalities for dropdown selection
 CREATE TABLE municipalities (
     municipality_id SERIAL PRIMARY KEY,
     name VARCHAR(100) UNIQUE NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Barangays table
+-- Stores list of barangays linked to municipalities
+CREATE TABLE barangays (
+    barangay_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    municipality_id INTEGER NOT NULL REFERENCES municipalities(municipality_id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(name, municipality_id)
 );
 
 -- ============================================================================

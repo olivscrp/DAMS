@@ -1,10 +1,14 @@
 from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from ..database import get_db
 from ..schemas import DashboardStats
 from ..auth import get_current_user
-from ..models import User, Household, DamageReport, AssistanceDistribution
+from ..models import User, Household, DamageReport, AssistanceDistribution, ReliefItem
+import csv
+import io
+from datetime import datetime
 
 router = APIRouter(prefix="/reports", tags=["Reports & Dashboard"])
 
@@ -68,3 +72,154 @@ async def get_barangay_summary(db: Session = Depends(get_db),
         "served": int(r[2] or 0),
         "unserved": int(r[3] or 0)
     } for r in results]
+
+
+@router.get("/export/households")
+async def export_households_csv(db: Session = Depends(get_db),
+                                current_user: User = Depends(get_current_user)):
+    """Export all households data as CSV"""
+    households = db.query(Household).order_by(Household.priority_level.desc()).all()
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['Household ID', 'Household Head', 'Barangay', 'Family Count', 
+                     'Status', 'Priority Level', 'Created At'])
+    
+    # Data rows
+    for h in households:
+        writer.writerow([
+            h.household_id,
+            h.household_head,
+            h.barangay_location,
+            h.family_count,
+            h.status,
+            h.priority_level,
+            h.created_at.strftime('%Y-%m-%d %H:%M') if h.created_at else ''
+        ])
+    
+    output.seek(0)
+    filename = f"households_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@router.get("/export/distributions")
+async def export_distributions_csv(db: Session = Depends(get_db),
+                                   current_user: User = Depends(get_current_user)):
+    """Export all distributions data as CSV"""
+    distributions = db.query(
+        AssistanceDistribution,
+        Household.household_head,
+        Household.barangay_location,
+        ReliefItem.item_name
+    ).join(
+        Household, AssistanceDistribution.household_id == Household.household_id
+    ).join(
+        ReliefItem, AssistanceDistribution.item_id == ReliefItem.item_id
+    ).order_by(AssistanceDistribution.distribution_date.desc()).all()
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['Distribution ID', 'Household Head', 'Barangay', 'Item', 
+                     'Quantity', 'Distribution Date'])
+    
+    # Data rows
+    for d, head, barangay, item in distributions:
+        writer.writerow([
+            d.distribution_id,
+            head,
+            barangay,
+            item,
+            d.quantity,
+            d.distribution_date.strftime('%Y-%m-%d %H:%M') if d.distribution_date else ''
+        ])
+    
+    output.seek(0)
+    filename = f"distributions_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@router.get("/export/damage-reports")
+async def export_damage_reports_csv(db: Session = Depends(get_db),
+                                    current_user: User = Depends(get_current_user)):
+    """Export all damage reports as CSV"""
+    reports = db.query(
+        DamageReport,
+        Household.household_head,
+        Household.barangay_location
+    ).join(
+        Household, DamageReport.household_id == Household.household_id
+    ).order_by(DamageReport.report_date.desc()).all()
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['Report ID', 'Household Head', 'Barangay', 'Damage Level', 
+                     'Description', 'Verification Status', 'Report Date'])
+    
+    # Data rows
+    for r, head, barangay in reports:
+        writer.writerow([
+            r.damage_id,
+            head,
+            barangay,
+            r.damage_level,
+            r.description or '',
+            r.verification_status,
+            r.report_date.strftime('%Y-%m-%d %H:%M') if r.report_date else ''
+        ])
+    
+    output.seek(0)
+    filename = f"damage_reports_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@router.get("/export/inventory")
+async def export_inventory_csv(db: Session = Depends(get_db),
+                               current_user: User = Depends(get_current_user)):
+    """Export inventory/relief items as CSV"""
+    items = db.query(ReliefItem).order_by(ReliefItem.category, ReliefItem.item_name).all()
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    
+    # Header
+    writer.writerow(['Item ID', 'Item Name', 'Category', 'Stock Quantity', 
+                     'Minimum Stock', 'Unit', 'Last Updated'])
+    
+    # Data rows
+    for item in items:
+        writer.writerow([
+            item.item_id,
+            item.item_name,
+            item.category,
+            item.stock_quantity,
+            item.minimum_stock,
+            item.unit or '',
+            item.updated_at.strftime('%Y-%m-%d %H:%M') if item.updated_at else ''
+        ])
+    
+    output.seek(0)
+    filename = f"inventory_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )

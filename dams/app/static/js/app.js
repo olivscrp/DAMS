@@ -1024,7 +1024,23 @@ function showReportTab(tab) {
 }
 
 function exportReport() {
-    alert('Export feature - would generate PDF/Excel in production.');
+    // Get current active tab to determine which data to export
+    const activeTab = document.querySelector('.report-tab-content.active');
+    let endpoint = '/api/reports/export/households'; // default
+    
+    if (activeTab) {
+        const tabId = activeTab.id;
+        if (tabId === 'damageTab') {
+            endpoint = '/api/reports/export/damage-reports';
+        } else if (tabId === 'aidTab') {
+            endpoint = '/api/reports/export/distributions';
+        } else if (tabId === 'inventoryTab') {
+            endpoint = '/api/reports/export/inventory';
+        }
+    }
+    
+    // Trigger download
+    window.location.href = endpoint;
 }
 
 document.getElementById('damageForm')?.addEventListener('submit', async (e) => {
