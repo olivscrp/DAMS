@@ -712,15 +712,11 @@ async function loadDistributions() {
         
         const itemSelect = document.getElementById('distItemSelect');
         if (itemSelect) {
-            itemSelect.innerHTML = '<option value="">Select Items</option>' + 
+            itemSelect.innerHTML = '<option value="">Select item...</option>' + 
                 items.filter(i => i.stock_quantity > 0).map(i => 
-                    `<option value="${i.item_id}">${i.item_name} (${i.stock_quantity} available)</option>`
+                    `<option value="${i.item_id}">${i.item_name} (${i.stock_quantity})</option>`
                 ).join('');
         }
-        
-        // Clear selected items when reloading
-        selectedDistItems = [];
-        renderDistItemsList();
         
         renderDistHouseholds(reports);
         renderDistHistory(households, items, distributions);
