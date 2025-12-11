@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from typing import Optional
-import hashlib
+from passlib.context import CryptContext
 from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -13,14 +13,16 @@ from .config import get_settings
 settings = get_settings()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 
+# Bcrypt password hashing context
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify password using SHA256"""
-    return get_password_hash(plain_password) == hashed_password
+    """Verify password using bcrypt"""
+    return pwd_context.verify(plain_password, hashed_password)
 
 def get_password_hash(password: str) -> str:
-    """Hash password using SHA256 with salt"""
-    salted = f"dams_salt_{password}_secure"
-    return hashlib.sha256(salted.encode()).hexdigest()
+    """Hash password using bcrypt (secure, salted, with cost factor)"""
+    return pwd_context.hash(password)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()

@@ -9,3 +9,4 @@ pydantic
 pydantic-settings
 jinja2
 aiofiles
+python-dotenv
