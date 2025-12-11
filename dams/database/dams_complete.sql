@@ -1004,16 +1004,16 @@ INSERT INTO users (full_name, username, password_hash, role, is_active) VALUES
 ('Pedro Reyes', 'responder1', '$2b$12$kLTHE0gw3TDZ9PEjay7ih.32fvj1qW8b3EdOlcFgBPY.Cg6NQMdfS', 'Responder', TRUE),
 ('Ana Garcia', 'responder2', '$2b$12$5e1nYz0AoTrvpE5VZ8fD2eofeF2H/4Icgr6SZAGrm1zI1jBnKKtyK', 'Responder', TRUE);
 
--- Insert sample barangays
-INSERT INTO barangays (name) VALUES
-('San Jose'),
-('Poblacion'),
-('Mabini'),
-('Rizal');
-
--- Insert sample municipalities
+-- Insert sample municipalities (must be inserted first due to FK)
 INSERT INTO municipalities (name) VALUES
 ('Sample Municipality');
+
+-- Insert sample barangays (linked to municipality_id = 1)
+INSERT INTO barangays (name, municipality_id) VALUES
+('San Jose', 1),
+('Poblacion', 1),
+('Mabini', 1),
+('Rizal', 1);
 
 -- Insert sample households
 INSERT INTO households (household_head, barangay_location, family_count, status, priority_level, created_by) VALUES
