@@ -1,0 +1,3 @@
+@echo off
+echo Starting DAMS...
+python -m uvicorn app.main:app --reload --port 8080
