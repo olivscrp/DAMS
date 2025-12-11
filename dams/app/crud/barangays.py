@@ -17,7 +17,7 @@ def get_barangay_by_name(db: Session, name: str):
 
 
 def create_barangay(db: Session, barangay: BarangayCreate):
-    db_barangay = Barangay(name=barangay.name.strip())
+    db_barangay = Barangay(name=barangay.name.strip(), municipality_id=barangay.municipality_id)
     db.add(db_barangay)
     db.commit()
     db.refresh(db_barangay)
@@ -35,11 +35,20 @@ def delete_barangay(db: Session, barangay_id: int):
 
 def sync_barangays_from_households(db: Session):
     """Sync existing barangay names from households table"""
+    from ..models import Municipality
+    # Get or create default municipality
+    default_muni = db.query(Municipality).first()
+    if not default_muni:
+        default_muni = Municipality(name="Default Municipality")
+        db.add(default_muni)
+        db.commit()
+        db.refresh(default_muni)
+    
     existing = db.query(Household.barangay_location).distinct().all()
     added = 0
     for (name,) in existing:
         if name and not get_barangay_by_name(db, name):
-            db.add(Barangay(name=name.strip()))
+            db.add(Barangay(name=name.strip(), municipality_id=default_muni.municipality_id))
             added += 1
     if added:
         db.commit()

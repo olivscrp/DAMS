@@ -4,20 +4,25 @@ from sqlalchemy.sql import func
 from .database import Base
 
 
-class Barangay(Base):
-    __tablename__ = "barangays"
-    
-    barangay_id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(100), unique=True, nullable=False, index=True)
-    created_at = Column(DateTime, server_default=func.now())
-
-
 class Municipality(Base):
     __tablename__ = "municipalities"
     
     municipality_id = Column(Integer, primary_key=True, index=True)
     name = Column(String(100), unique=True, nullable=False, index=True)
     created_at = Column(DateTime, server_default=func.now())
+    
+    barangays = relationship("Barangay", back_populates="municipality")
+
+
+class Barangay(Base):
+    __tablename__ = "barangays"
+    
+    barangay_id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False, index=True)
+    municipality_id = Column(Integer, ForeignKey("municipalities.municipality_id"), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+    
+    municipality = relationship("Municipality", back_populates="barangays")
 
 
 class User(Base):
@@ -28,7 +33,10 @@ class User(Base):
     username = Column(String(50), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False)
+    is_active = Column(Integer, default=True)
+    last_login = Column(DateTime)
     created_at = Column(DateTime, server_default=func.now())
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
     
     __table_args__ = (
         CheckConstraint(role.in_(['Admin', 'Encoder', 'Responder']), name='check_user_role'),
@@ -46,17 +54,21 @@ class Household(Base):
     barangay_location = Column(String(100), nullable=False, index=True)
     family_count = Column(Integer, nullable=False)
     status = Column(String(20), default='unserved', index=True)
+    priority_level = Column(Integer, default=0)
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
+    created_by = Column(Integer, ForeignKey("users.user_id", ondelete="SET NULL"))
     
     __table_args__ = (
-        CheckConstraint(status.in_(['served', 'unserved']), name='check_household_status'),
+        CheckConstraint(status.in_(['served', 'unserved', 'partially_served']), name='check_household_status'),
         CheckConstraint('family_count > 0', name='check_family_count'),
+        CheckConstraint('priority_level >= 0 AND priority_level <= 5', name='check_priority_level'),
     )
     
     residents = relationship("Resident", back_populates="household", cascade="all, delete-orphan")
     damage_reports = relationship("DamageReport", back_populates="household", cascade="all, delete-orphan")
     distributions = relationship("AssistanceDistribution", back_populates="household", cascade="all, delete-orphan")
+    creator = relationship("User", foreign_keys=[created_by])
 
 
 class Resident(Base):
@@ -66,6 +78,9 @@ class Resident(Base):
     full_name = Column(String(100), nullable=False)
     address = Column(String(255))
     contact_number = Column(String(20))
+    age = Column(Integer)
+    is_pwd = Column(Integer, default=False)
+    is_senior = Column(Integer, default=False)
     household_id = Column(Integer, ForeignKey("households.household_id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime, server_default=func.now())
     
@@ -78,6 +93,8 @@ class ReliefItem(Base):
     item_name = Column(String(100), nullable=False)
     category = Column(String(50), nullable=False)
     stock_quantity = Column(Integer, default=0)
+    minimum_stock = Column(Integer, default=10)
+    unit = Column(String(20), default='piece')
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
     
@@ -95,6 +112,7 @@ class DamageReport(Base):
     reporter_id = Column(Integer, ForeignKey("users.user_id", ondelete="SET NULL"))
     damage_level = Column(String(20), nullable=False, index=True)
     description = Column(Text)
+    estimated_cost = Column(Integer)
     report_date = Column(DateTime, server_default=func.now())
     verification_status = Column(String(20), default='Pending', index=True)
     
@@ -116,6 +134,7 @@ class Verification(Base):
     verification_notes = Column(Text)
     verification_date = Column(DateTime, server_default=func.now())
     photo_evidence = Column(String(500))
+    is_approved = Column(Integer, default=False)
     
     damage_report = relationship("DamageReport", back_populates="verifications")
     responder = relationship("User", back_populates="verifications")
@@ -129,6 +148,7 @@ class AssistanceDistribution(Base):
     quantity = Column(Integer, nullable=False)
     distribution_date = Column(DateTime, server_default=func.now())
     encoded_by = Column(Integer, ForeignKey("users.user_id", ondelete="SET NULL"))
+    remarks = Column(Text)
     
     __table_args__ = (
         CheckConstraint('quantity > 0', name='check_distribution_quantity'),

@@ -206,10 +206,11 @@ class BarangayBase(BaseModel):
     name: str = Field(..., max_length=100)
 
 class BarangayCreate(BarangayBase):
-    pass
+    municipality_id: int
 
 class BarangayResponse(BarangayBase):
     barangay_id: int
+    municipality_id: Optional[int] = None
     created_at: datetime
     
     class Config:
