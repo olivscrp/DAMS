@@ -1,7 +1,15 @@
 // DAMS Frontend Application
 const API_BASE = '/api';
 let token = localStorage.getItem('dams_token');
+let userRole = localStorage.getItem('dams_role');
 let editingId = null;
+
+// Role-based navigation configuration
+const ROLE_PERMISSIONS = {
+    Admin: ['dashboard', 'households', 'residents', 'distributions', 'inventory', 'damage'],
+    Encoder: ['dashboard', 'households', 'residents', 'distributions', 'inventory'],
+    Responder: ['dashboard', 'households', 'damage']
+};
 
 // API Helper
 async function api(endpoint, method = 'GET', data = null) {
@@ -39,7 +47,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
         
         const data = await response.json();
         token = data.access_token;
+        userRole = data.role;
         localStorage.setItem('dams_token', token);
+        localStorage.setItem('dams_role', userRole);
         showApp();
     } catch (error) {
         document.getElementById('loginError').textContent = error.message;
@@ -49,7 +59,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
 
 function logout() {
     token = null;
+    userRole = null;
     localStorage.removeItem('dams_token');
+    localStorage.removeItem('dams_role');
     document.getElementById('loginSection').classList.add('active');
     document.getElementById('appSection').classList.remove('active');
 }
@@ -59,7 +71,28 @@ document.getElementById('logoutBtn').addEventListener('click', logout);
 function showApp() {
     document.getElementById('loginSection').classList.remove('active');
     document.getElementById('appSection').classList.add('active');
+    applyRoleBasedNav();
     loadDashboard();
+}
+
+// Apply role-based navigation visibility
+function applyRoleBasedNav() {
+    const allowedSections = ROLE_PERMISSIONS[userRole] || ROLE_PERMISSIONS.Responder;
+    
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        const section = btn.dataset.section;
+        if (allowedSections.includes(section)) {
+            btn.style.display = '';
+        } else {
+            btn.style.display = 'none';
+        }
+    });
+    
+    // Update header to show current role
+    const headerP = document.querySelector('header p');
+    if (headerP) {
+        headerP.textContent = `Logged in as ${userRole} | Centralized disaster response and relief management`;
+    }
 }
 
 // Navigation
