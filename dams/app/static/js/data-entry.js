@@ -2,11 +2,22 @@
 // DATA ENTRY (RESIDENTS)
 // ============================================
 
-async function loadBarangayDropdowns() {
+// Cache for data
+let allBarangays = [];
+let allMunicipalities = [];
+
+async function loadBarangayDropdowns(municipalityId = null) {
     try {
-        const barangays = await api('/barangays/');
+        allBarangays = await api('/barangays/');
+        
+        // Filter by municipality if specified
+        let filteredBarangays = allBarangays;
+        if (municipalityId) {
+            filteredBarangays = allBarangays.filter(b => b.municipality_id === municipalityId);
+        }
+        
         const options = '<option value="">Select Barangay</option>' + 
-            barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('') +
+            filteredBarangays.map(b => `<option value="${b.name}" data-muni-id="${b.municipality_id}">${b.name}</option>`).join('') +
             '<option value="__new__">+ Add New Barangay</option>';
         
         document.querySelectorAll('.barangay-select').forEach(select => {
@@ -15,13 +26,14 @@ async function loadBarangayDropdowns() {
             if (currentVal && currentVal !== '__new__') select.value = currentVal;
         });
         
+        // Filter dropdown shows all barangays
         const filterBarangay = document.getElementById('filterBarangay');
         if (filterBarangay) {
             filterBarangay.innerHTML = '<option value="">All Barangays</option>' + 
-                barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+                allBarangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
         }
         
-        return barangays;
+        return filteredBarangays;
     } catch (error) {
         console.error('Error loading barangays:', error);
         return [];
@@ -30,9 +42,9 @@ async function loadBarangayDropdowns() {
 
 async function loadMunicipalityDropdowns() {
     try {
-        const municipalities = await api('/municipalities/');
+        allMunicipalities = await api('/municipalities/');
         const options = '<option value="">Select Municipality</option>' + 
-            municipalities.map(m => `<option value="${m.name}">${m.name}</option>`).join('') +
+            allMunicipalities.map(m => `<option value="${m.name}" data-id="${m.municipality_id}">${m.name}</option>`).join('') +
             '<option value="__new__">+ Add New Municipality</option>';
         
         document.querySelectorAll('.municipality-select').forEach(select => {
@@ -41,20 +53,62 @@ async function loadMunicipalityDropdowns() {
             if (currentVal && currentVal !== '__new__') select.value = currentVal;
         });
         
-        return municipalities;
+        return allMunicipalities;
     } catch (error) {
         console.error('Error loading municipalities:', error);
         return [];
     }
 }
 
+// Update barangay dropdown when municipality changes
+async function updateBarangaysByMunicipality(municipalityName, barangaySelect) {
+    if (!municipalityName || municipalityName === '__new__') {
+        // Reset barangay dropdown
+        barangaySelect.innerHTML = '<option value="">Select Municipality First</option>';
+        barangaySelect.disabled = true;
+        return;
+    }
+    
+    const muni = allMunicipalities.find(m => m.name === municipalityName);
+    if (!muni) return;
+    
+    const filteredBarangays = allBarangays.filter(b => b.municipality_id === muni.municipality_id);
+    
+    barangaySelect.innerHTML = '<option value="">Select Barangay</option>' + 
+        filteredBarangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('') +
+        '<option value="__new__">+ Add New Barangay</option>';
+    barangaySelect.disabled = false;
+}
+
 async function handleBarangaySelect(selectElement) {
     if (selectElement.value === '__new__') {
+        const form = selectElement.closest('form');
+        const muniSelect = form?.querySelector('.municipality-select');
+        const selectedMuni = muniSelect?.value;
+        
+        if (!selectedMuni || selectedMuni === '__new__') {
+            alert('Please select a municipality first before adding a new barangay.');
+            selectElement.value = '';
+            return;
+        }
+        
+        const muni = allMunicipalities.find(m => m.name === selectedMuni);
+        if (!muni) {
+            alert('Please select a valid municipality first.');
+            selectElement.value = '';
+            return;
+        }
+        
         const newName = prompt('Enter new barangay name:');
         if (newName && newName.trim()) {
             try {
-                await api('/barangays/', 'POST', { name: newName.trim() });
+                await api('/barangays/', 'POST', { 
+                    name: newName.trim(),
+                    municipality_id: muni.municipality_id
+                });
+                // Reload and filter
                 await loadBarangayDropdowns();
+                await updateBarangaysByMunicipality(selectedMuni, selectElement);
                 selectElement.value = newName.trim();
             } catch (error) {
                 alert('Error: ' + (error.message || 'Could not add barangay'));
@@ -67,6 +121,9 @@ async function handleBarangaySelect(selectElement) {
 }
 
 async function handleMunicipalitySelect(selectElement) {
+    const form = selectElement.closest('form');
+    const barangaySelect = form?.querySelector('.barangay-select');
+    
     if (selectElement.value === '__new__') {
         const newName = prompt('Enter new municipality name:');
         if (newName && newName.trim()) {
@@ -74,6 +131,10 @@ async function handleMunicipalitySelect(selectElement) {
                 await api('/municipalities/', 'POST', { name: newName.trim() });
                 await loadMunicipalityDropdowns();
                 selectElement.value = newName.trim();
+                // Update barangay dropdown for new municipality (will be empty)
+                if (barangaySelect) {
+                    await updateBarangaysByMunicipality(newName.trim(), barangaySelect);
+                }
             } catch (error) {
                 alert('Error: ' + (error.message || 'Could not add municipality'));
                 selectElement.value = '';
@@ -81,6 +142,9 @@ async function handleMunicipalitySelect(selectElement) {
         } else {
             selectElement.value = '';
         }
+    } else if (barangaySelect) {
+        // Filter barangays by selected municipality
+        await updateBarangaysByMunicipality(selectElement.value, barangaySelect);
     }
 }
 
@@ -91,6 +155,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.querySelectorAll('.municipality-select').forEach(select => {
         select.addEventListener('change', (e) => handleMunicipalitySelect(e.target));
+    });
+    
+    // Initially disable barangay selects until municipality is chosen
+    document.querySelectorAll('.barangay-select').forEach(select => {
+        const form = select.closest('form');
+        const muniSelect = form?.querySelector('.municipality-select');
+        if (muniSelect && !muniSelect.value) {
+            select.innerHTML = '<option value="">Select Municipality First</option>';
+            select.disabled = true;
+        }
     });
 });
 

@@ -1006,39 +1006,74 @@ INSERT INTO users (full_name, username, password_hash, role, is_active) VALUES
 
 -- Insert sample municipalities (must be inserted first due to FK)
 INSERT INTO municipalities (name) VALUES
-('Sample Municipality');
+('Taguig'),
+('Makati'),
+('Pasig');
 
--- Insert sample barangays (linked to municipality_id = 1)
+-- Insert sample barangays (linked to their respective municipalities)
+-- Taguig barangays (municipality_id = 1)
 INSERT INTO barangays (name, municipality_id) VALUES
-('San Jose', 1),
-('Poblacion', 1),
-('Mabini', 1),
-('Rizal', 1);
+('Bagumbayan', 1),
+('Bambang', 1),
+('Calzada', 1),
+('Central Bicutan', 1),
+('Fort Bonifacio', 1),
+('Hagonoy', 1),
+('Ibayo-Tipas', 1),
+('Ligid-Tipas', 1),
+('Lower Bicutan', 1),
+('Maharlika Village', 1);
+
+-- Makati barangays (municipality_id = 2)
+INSERT INTO barangays (name, municipality_id) VALUES
+('Bangkal', 2),
+('Bel-Air', 2),
+('Carmona', 2),
+('Cembo', 2),
+('Comembo', 2),
+('Guadalupe Nuevo', 2),
+('Guadalupe Viejo', 2),
+('Kasilawan', 2),
+('La Paz', 2),
+('Magallanes', 2);
+
+-- Pasig barangays (municipality_id = 3)
+INSERT INTO barangays (name, municipality_id) VALUES
+('Bagong Ilog', 3),
+('Bagong Katipunan', 3),
+('Bambang', 3),
+('Buting', 3),
+('Caniogan', 3),
+('Kapitolyo', 3),
+('Malinao', 3),
+('Oranbo', 3),
+('Palatiw', 3),
+('San Antonio', 3);
 
 -- Insert sample households
 INSERT INTO households (household_head, barangay_location, family_count, status, priority_level, created_by) VALUES
-('Roberto Santos', 'San Jose', 5, 'unserved', 0, 1),
-('Elena Cruz', 'Poblacion', 3, 'unserved', 0, 1),
-('Miguel Reyes', 'San Jose', 4, 'unserved', 0, 2),
-('Carmen Garcia', 'Mabini', 6, 'unserved', 0, 2),
-('Antonio Lopez', 'Poblacion', 2, 'unserved', 0, 1),
-('Rosa Martinez', 'Rizal', 7, 'unserved', 0, 2),
-('Jose Fernandez', 'San Jose', 4, 'unserved', 0, 1),
-('Linda Ramos', 'Mabini', 3, 'unserved', 0, 2);
+('Roberto Santos', 'Bagumbayan', 5, 'unserved', 0, 1),
+('Elena Cruz', 'Central Bicutan', 3, 'unserved', 0, 1),
+('Miguel Reyes', 'Fort Bonifacio', 4, 'unserved', 0, 2),
+('Carmen Garcia', 'Bangkal', 6, 'unserved', 0, 2),
+('Antonio Lopez', 'Guadalupe Nuevo', 2, 'unserved', 0, 1),
+('Rosa Martinez', 'Bagong Ilog', 7, 'unserved', 0, 2),
+('Jose Fernandez', 'Kapitolyo', 4, 'unserved', 0, 1),
+('Linda Ramos', 'San Antonio', 3, 'unserved', 0, 2);
 
 -- Insert sample residents
 INSERT INTO residents (full_name, address, contact_number, age, is_pwd, is_senior, household_id) VALUES
-('Roberto Santos', '123 Main St, San Jose', '09171234567', 45, FALSE, FALSE, 1),
-('Maria Santos', '123 Main St, San Jose', '09171234568', 42, FALSE, FALSE, 1),
-('Juan Santos Jr.', '123 Main St, San Jose', NULL, 18, FALSE, FALSE, 1),
-('Elena Cruz', '456 Oak Ave, Poblacion', '09181234567', 65, FALSE, TRUE, 2),
-('Pedro Cruz', '456 Oak Ave, Poblacion', '09181234568', 68, TRUE, TRUE, 2),
-('Miguel Reyes', '789 Pine Rd, San Jose', '09191234567', 35, FALSE, FALSE, 3),
-('Carmen Garcia', '321 Elm St, Mabini', '09201234567', 50, FALSE, FALSE, 4),
-('Antonio Lopez', '654 Maple Dr, Poblacion', '09211234567', 28, FALSE, FALSE, 5),
-('Rosa Martinez', '987 Cedar Ln, Rizal', '09221234567', 55, FALSE, FALSE, 6),
-('Jose Fernandez', '147 Birch Blvd, San Jose', '09231234567', 40, FALSE, FALSE, 7),
-('Linda Ramos', '258 Walnut Way, Mabini', '09241234567', 33, FALSE, FALSE, 8);
+('Roberto Santos', '123 Main St, Bagumbayan, Taguig', '09171234567', 45, FALSE, FALSE, 1),
+('Maria Santos', '123 Main St, Bagumbayan, Taguig', '09171234568', 42, FALSE, FALSE, 1),
+('Juan Santos Jr.', '123 Main St, Bagumbayan, Taguig', NULL, 18, FALSE, FALSE, 1),
+('Elena Cruz', '456 Oak Ave, Central Bicutan, Taguig', '09181234567', 65, FALSE, TRUE, 2),
+('Pedro Cruz', '456 Oak Ave, Central Bicutan, Taguig', '09181234568', 68, TRUE, TRUE, 2),
+('Miguel Reyes', '789 Pine Rd, Fort Bonifacio, Taguig', '09191234567', 35, FALSE, FALSE, 3),
+('Carmen Garcia', '321 Elm St, Bangkal, Makati', '09201234567', 50, FALSE, FALSE, 4),
+('Antonio Lopez', '654 Maple Dr, Guadalupe Nuevo, Makati', '09211234567', 28, FALSE, FALSE, 5),
+('Rosa Martinez', '987 Cedar Ln, Bagong Ilog, Pasig', '09221234567', 55, FALSE, FALSE, 6),
+('Jose Fernandez', '147 Birch Blvd, Kapitolyo, Pasig', '09231234567', 40, FALSE, FALSE, 7),
+('Linda Ramos', '258 Walnut Way, San Antonio, Pasig', '09241234567', 33, FALSE, FALSE, 8);
 
 -- Insert sample relief items
 INSERT INTO relief_items (item_name, category, stock_quantity, minimum_stock, unit) VALUES
