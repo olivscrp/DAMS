@@ -59,33 +59,40 @@ async def get_households_not_assisted(db: Session = Depends(get_db),
 async def get_barangay_summary(db: Session = Depends(get_db),
                                current_user: User = Depends(get_current_user)):
     """Get summary statistics per barangay"""
-    results = db.query(
-        Household.barangay_location,
-        func.count(Household.household_id).label('total_households'),
-        func.sum(func.case((Household.status == 'served', 1), else_=0)).label('served'),
-        func.sum(func.case((Household.status == 'unserved', 1), else_=0)).label('unserved')
-    ).group_by(Household.barangay_location).all()
+    # Get all households and compute summary in Python (simpler, avoids SQLAlchemy version issues)
+    households = db.query(Household).all()
+    
+    barangay_data = {}
+    for h in households:
+        brgy = h.barangay_location
+        if brgy not in barangay_data:
+            barangay_data[brgy] = {"total": 0, "served": 0, "unserved": 0}
+        barangay_data[brgy]["total"] += 1
+        if h.status == "served":
+            barangay_data[brgy]["served"] += 1
+        else:
+            barangay_data[brgy]["unserved"] += 1
     
     return [{
-        "barangay": r[0],
-        "total_households": r[1],
-        "served": int(r[2] or 0),
-        "unserved": int(r[3] or 0)
-    } for r in results]
+        "barangay": brgy,
+        "total_households": data["total"],
+        "served": data["served"],
+        "unserved": data["unserved"]
+    } for brgy, data in barangay_data.items()]
 
 
 @router.get("/export/households")
 async def export_households_csv(db: Session = Depends(get_db),
                                 current_user: User = Depends(get_current_user)):
     """Export all households data as CSV"""
-    households = db.query(Household).order_by(Household.priority_level.desc()).all()
+    households = db.query(Household).order_by(Household.household_id.desc()).all()
     
     output = io.StringIO()
     writer = csv.writer(output)
     
     # Header
     writer.writerow(['Household ID', 'Household Head', 'Barangay', 'Family Count', 
-                     'Status', 'Priority Level', 'Created At'])
+                     'Status', 'Created At'])
     
     # Data rows
     for h in households:
@@ -95,7 +102,6 @@ async def export_households_csv(db: Session = Depends(get_db),
             h.barangay_location,
             h.family_count,
             h.status,
-            h.priority_level,
             h.created_at.strftime('%Y-%m-%d %H:%M') if h.created_at else ''
         ])
     
@@ -200,8 +206,7 @@ async def export_inventory_csv(db: Session = Depends(get_db),
     writer = csv.writer(output)
     
     # Header
-    writer.writerow(['Item ID', 'Item Name', 'Category', 'Stock Quantity', 
-                     'Minimum Stock', 'Unit', 'Last Updated'])
+    writer.writerow(['Item ID', 'Item Name', 'Category', 'Stock Quantity', 'Last Updated'])
     
     # Data rows
     for item in items:
@@ -210,8 +215,6 @@ async def export_inventory_csv(db: Session = Depends(get_db),
             item.item_name,
             item.category,
             item.stock_quantity,
-            item.minimum_stock,
-            item.unit or '',
             item.updated_at.strftime('%Y-%m-%d %H:%M') if item.updated_at else ''
         ])
     
