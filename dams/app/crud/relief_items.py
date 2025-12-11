@@ -41,14 +41,30 @@ def delete_relief_item(db: Session, item_id: int) -> bool:
     db.commit()
     return True
 
-def update_stock(db: Session, item_id: int, quantity_change: int) -> Optional[ReliefItem]:
+def update_stock(db: Session, item_id: int, quantity_change: int, adjusted_by: int = None) -> Optional[ReliefItem]:
+    """Update stock using sp_update_stock stored procedure"""
+    from sqlalchemy import text
+    
     db_item = get_relief_item(db, item_id)
     if not db_item:
         return None
-    new_quantity = db_item.stock_quantity + quantity_change
-    if new_quantity < 0:
+    
+    try:
+        # Determine operation type
+        operation = 'ADD' if quantity_change > 0 else 'SUBTRACT'
+        quantity = abs(quantity_change)
+        
+        db.execute(
+            text("CALL sp_update_stock(:item_id, :quantity, :operation)"),
+            {
+                "item_id": item_id,
+                "quantity": quantity,
+                "operation": operation
+            }
+        )
+        db.commit()
+        db.refresh(db_item)
+        return db_item
+    except Exception as e:
+        db.rollback()
         return None
-    db_item.stock_quantity = new_quantity
-    db.commit()
-    db.refresh(db_item)
-    return db_item

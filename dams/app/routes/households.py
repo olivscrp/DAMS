@@ -41,7 +41,7 @@ async def get_household(household_id: int, db: Session = Depends(get_db),
 @router.post("/", response_model=HouseholdResponse, status_code=status.HTTP_201_CREATED)
 async def create_household(household: HouseholdCreate, db: Session = Depends(get_db),
                            current_user: User = Depends(require_roles("Admin", "Encoder"))):
-    return crud_households.create_household(db, household)
+    return crud_households.create_household(db, household, created_by=current_user.user_id)
 
 @router.put("/{household_id}", response_model=HouseholdResponse)
 async def update_household(household_id: int, household: HouseholdUpdate, 

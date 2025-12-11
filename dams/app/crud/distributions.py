@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, text
 from typing import List, Optional
 from ..models import AssistanceDistribution, ReliefItem, Household
 from ..schemas import DistributionCreate
@@ -26,33 +26,32 @@ def check_duplicate_distribution(db: Session, household_id: int, item_id: int) -
 
 def create_distribution(db: Session, distribution: DistributionCreate, 
                         encoded_by: int = None, allow_duplicate: bool = False) -> Optional[AssistanceDistribution]:
+    """Create distribution using sp_distribute_relief stored procedure"""
     # Check for duplicate unless explicitly allowed
     if not allow_duplicate and check_duplicate_distribution(db, distribution.household_id, distribution.item_id):
         return None
     
-    # Check stock availability
-    item = db.query(ReliefItem).filter(ReliefItem.item_id == distribution.item_id).first()
-    if not item or item.stock_quantity < distribution.quantity:
+    try:
+        # Use stored procedure for atomic transaction
+        db.execute(
+            text("CALL sp_distribute_relief(:household_id, :item_id, :quantity, :encoded_by)"),
+            {
+                "household_id": distribution.household_id,
+                "item_id": distribution.item_id,
+                "quantity": distribution.quantity,
+                "encoded_by": encoded_by
+            }
+        )
+        db.commit()
+        # Get the newly created distribution
+        return db.query(AssistanceDistribution).filter(
+            AssistanceDistribution.household_id == distribution.household_id,
+            AssistanceDistribution.item_id == distribution.item_id
+        ).order_by(AssistanceDistribution.distribution_id.desc()).first()
+    except Exception as e:
+        db.rollback()
+        # Return None for expected errors (insufficient stock, unauthorized, etc.)
         return None
-    
-    # Deduct from inventory
-    item.stock_quantity -= distribution.quantity
-    
-    # Create distribution record
-    db_distribution = AssistanceDistribution(
-        **distribution.model_dump(),
-        encoded_by=encoded_by
-    )
-    db.add(db_distribution)
-    
-    # Update household status to served
-    household = db.query(Household).filter(Household.household_id == distribution.household_id).first()
-    if household:
-        household.status = 'served'
-    
-    db.commit()
-    db.refresh(db_distribution)
-    return db_distribution
 
 def get_distribution_summary(db: Session) -> List[dict]:
     """Get total distributed quantity per item"""

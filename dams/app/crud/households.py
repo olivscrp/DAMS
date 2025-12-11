@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import text
 from typing import List, Optional
 from ..models import Household
 from ..schemas import HouseholdCreate, HouseholdUpdate
@@ -20,12 +21,26 @@ def get_served_households(db: Session) -> List[Household]:
 def get_unserved_households(db: Session) -> List[Household]:
     return db.query(Household).filter(Household.status == 'unserved').all()
 
-def create_household(db: Session, household: HouseholdCreate) -> Household:
-    db_household = Household(**household.model_dump())
-    db.add(db_household)
-    db.commit()
-    db.refresh(db_household)
-    return db_household
+def create_household(db: Session, household: HouseholdCreate, created_by: int = None) -> Household:
+    """Create household using sp_add_household stored procedure"""
+    try:
+        db.execute(
+            text("CALL sp_add_household(:head, :barangay, :count, :created_by)"),
+            {
+                "head": household.household_head,
+                "barangay": household.barangay_location,
+                "count": household.family_count,
+                "created_by": created_by
+            }
+        )
+        db.commit()
+        # Get the newly created household
+        return db.query(Household).filter(
+            Household.household_head == household.household_head
+        ).order_by(Household.household_id.desc()).first()
+    except Exception as e:
+        db.rollback()
+        raise e
 
 def update_household(db: Session, household_id: int, household: HouseholdUpdate) -> Optional[Household]:
     db_household = get_household(db, household_id)
