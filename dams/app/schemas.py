@@ -103,10 +103,26 @@ class ResidentResponse(ResidentBase):
     class Config:
         from_attributes = True
 
+# Category Schemas
+class CategoryBase(BaseModel):
+    name: str = Field(..., max_length=50)
+    description: Optional[str] = Field(None, max_length=255)
+
+class CategoryCreate(CategoryBase):
+    pass
+
+class CategoryResponse(CategoryBase):
+    category_id: int
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+
 # Relief Item Schemas
 class ReliefItemBase(BaseModel):
     item_name: str = Field(..., max_length=100)
-    category: str = Field(..., max_length=50)
+    category_id: int
     stock_quantity: int = Field(default=0, ge=0)
     minimum_stock: Optional[int] = Field(default=10, ge=0)
     unit: Optional[str] = Field(default='piece', max_length=20)
@@ -116,13 +132,14 @@ class ReliefItemCreate(ReliefItemBase):
 
 class ReliefItemUpdate(BaseModel):
     item_name: Optional[str] = Field(None, max_length=100)
-    category: Optional[str] = Field(None, max_length=50)
+    category_id: Optional[int] = None
     stock_quantity: Optional[int] = Field(None, ge=0)
     minimum_stock: Optional[int] = Field(None, ge=0)
     unit: Optional[str] = Field(None, max_length=20)
 
 class ReliefItemResponse(ReliefItemBase):
     item_id: int
+    category_name: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     
@@ -202,7 +219,8 @@ class DamageSeveritySummary(BaseModel):
 class InventoryStatus(BaseModel):
     item_id: int
     item_name: str
-    category: str
+    category_id: int
+    category_name: Optional[str] = None
     stock_quantity: int
     distributed_quantity: int
 

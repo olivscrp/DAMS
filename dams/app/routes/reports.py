@@ -200,7 +200,14 @@ async def export_damage_reports_csv(db: Session = Depends(get_db),
 async def export_inventory_csv(db: Session = Depends(get_db),
                                current_user: User = Depends(get_current_user)):
     """Export inventory/relief items as CSV"""
-    items = db.query(ReliefItem).order_by(ReliefItem.category, ReliefItem.item_name).all()
+    from ..models import Category
+    
+    items = db.query(
+        ReliefItem,
+        Category.name.label('category_name')
+    ).join(
+        Category, ReliefItem.category_id == Category.category_id
+    ).order_by(Category.name, ReliefItem.item_name).all()
     
     output = io.StringIO()
     writer = csv.writer(output)
@@ -209,11 +216,11 @@ async def export_inventory_csv(db: Session = Depends(get_db),
     writer.writerow(['Item ID', 'Item Name', 'Category', 'Stock Quantity', 'Last Updated'])
     
     # Data rows
-    for item in items:
+    for item, category_name in items:
         writer.writerow([
             item.item_id,
             item.item_name,
-            item.category,
+            category_name,
             item.stock_quantity,
             item.updated_at.strftime('%Y-%m-%d %H:%M') if item.updated_at else ''
         ])

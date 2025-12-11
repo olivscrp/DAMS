@@ -53,22 +53,27 @@ def create_distribution(db: Session, distribution: DistributionCreate,
 
 def get_distribution_summary(db: Session) -> List[dict]:
     """Get total distributed quantity per item"""
+    from ..models import Category
+    
     results = db.query(
         ReliefItem.item_id,
         ReliefItem.item_name,
-        ReliefItem.category,
+        ReliefItem.category_id,
+        Category.name.label('category_name'),
         ReliefItem.stock_quantity,
         func.coalesce(func.sum(AssistanceDistribution.quantity), 0).label('distributed')
+    ).join(Category, ReliefItem.category_id == Category.category_id
     ).outerjoin(AssistanceDistribution).group_by(
-        ReliefItem.item_id, ReliefItem.item_name, ReliefItem.category, ReliefItem.stock_quantity
+        ReliefItem.item_id, ReliefItem.item_name, ReliefItem.category_id, Category.name, ReliefItem.stock_quantity
     ).all()
     
     return [{
         "item_id": r[0],
         "item_name": r[1],
-        "category": r[2],
-        "stock_quantity": r[3],
-        "distributed_quantity": int(r[4])
+        "category_id": r[2],
+        "category_name": r[3],
+        "stock_quantity": r[4],
+        "distributed_quantity": int(r[5])
     } for r in results]
 
 def delete_distribution(db: Session, distribution_id: int) -> bool:

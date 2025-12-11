@@ -1,19 +1,21 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from typing import List, Optional
-from ..models import ReliefItem
+from ..models import ReliefItem, Category
 from ..schemas import ReliefItemCreate, ReliefItemUpdate
 
-def get_relief_item(db: Session, item_id: int) -> Optional[ReliefItem]:
-    return db.query(ReliefItem).filter(ReliefItem.item_id == item_id).first()
 
-def get_relief_items(db: Session, skip: int = 0, limit: int = 100, category: str = None) -> List[ReliefItem]:
-    query = db.query(ReliefItem)
-    if category:
-        query = query.filter(ReliefItem.category.ilike(f"%{category}%"))
+def get_relief_item(db: Session, item_id: int) -> Optional[ReliefItem]:
+    return db.query(ReliefItem).options(joinedload(ReliefItem.category)).filter(ReliefItem.item_id == item_id).first()
+
+
+def get_relief_items(db: Session, skip: int = 0, limit: int = 100, category_id: int = None) -> List[ReliefItem]:
+    query = db.query(ReliefItem).options(joinedload(ReliefItem.category))
+    if category_id:
+        query = query.filter(ReliefItem.category_id == category_id)
     return query.offset(skip).limit(limit).all()
 
 def get_low_stock_items(db: Session, threshold: int = 10) -> List[ReliefItem]:
-    return db.query(ReliefItem).filter(ReliefItem.stock_quantity <= threshold).all()
+    return db.query(ReliefItem).options(joinedload(ReliefItem.category)).filter(ReliefItem.stock_quantity <= threshold).all()
 
 def create_relief_item(db: Session, item: ReliefItemCreate) -> ReliefItem:
     db_item = ReliefItem(**item.model_dump())

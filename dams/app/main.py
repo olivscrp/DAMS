@@ -10,6 +10,7 @@ from .routes import (
     relief_items_router, damage_reports_router, verifications_router,
     distributions_router, reports_router, barangays_router, municipalities_router
 )
+from .routes.categories import router as categories_router
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -134,6 +135,7 @@ app.include_router(distributions_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
 app.include_router(barangays_router, prefix="/api")
 app.include_router(municipalities_router, prefix="/api")
+app.include_router(categories_router)
 
 @app.get("/")
 async def root(request: Request):

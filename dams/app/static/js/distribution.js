@@ -151,7 +151,7 @@ function addDistItem() {
             item_id: itemId,
             item_name: item.item_name,
             quantity: qty,
-            unit: getUnit(item.category)
+            unit: getUnit(item.category_name)
         });
     }
     

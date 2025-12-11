@@ -13,11 +13,27 @@ router = APIRouter(prefix="/relief-items", tags=["Relief Items"])
 async def get_relief_items(
     skip: int = 0, 
     limit: int = 100,
-    category: Optional[str] = Query(None, description="Filter by category"),
+    category_id: Optional[int] = Query(None, description="Filter by category ID"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    return crud_items.get_relief_items(db, skip=skip, limit=limit, category=category)
+    items = crud_items.get_relief_items(db, skip=skip, limit=limit, category_id=category_id)
+    # Add category_name to response
+    result = []
+    for item in items:
+        item_dict = {
+            "item_id": item.item_id,
+            "item_name": item.item_name,
+            "category_id": item.category_id,
+            "category_name": item.category.name if item.category else None,
+            "stock_quantity": item.stock_quantity,
+            "minimum_stock": item.minimum_stock,
+            "unit": item.unit,
+            "created_at": item.created_at,
+            "updated_at": item.updated_at
+        }
+        result.append(item_dict)
+    return result
 
 @router.get("/low-stock", response_model=List[ReliefItemResponse])
 async def get_low_stock_items(

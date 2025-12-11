@@ -142,9 +142,9 @@ function renderDamageByBarangay(households, reports, barangays) {
 function renderInventoryChart(items, distSummary) {
     const container = document.getElementById('inventoryCategoryChart');
     if (!container) return;
-    const categories = [...new Set(items.map(i => i.category))];
+    const categories = [...new Set(items.map(i => i.category_name || 'Unknown'))];
     const data = categories.map(cat => {
-        const catItems = items.filter(i => i.category === cat);
+        const catItems = items.filter(i => (i.category_name || 'Unknown') === cat);
         let avail = 0, dist = 0;
         catItems.forEach(i => {
             const d = distSummary.find(ds => ds.item_id === i.item_id);
@@ -171,7 +171,7 @@ function renderStockTable(items, distSummary) {
     table.innerHTML = items.map(i => {
         const d = distSummary.find(ds => ds.item_id === i.item_id);
         const dist = d ? d.distributed_quantity : 0;
-        return `<tr><td>${i.item_name}</td><td>${i.category}</td><td>${i.stock_quantity + dist}</td><td>${i.stock_quantity}</td><td>${dist}</td></tr>`;
+        return `<tr><td>${i.item_name}</td><td>${i.category_name || 'Unknown'}</td><td>${i.stock_quantity + dist}</td><td>${i.stock_quantity}</td><td>${dist}</td></tr>`;
     }).join('');
 }
 

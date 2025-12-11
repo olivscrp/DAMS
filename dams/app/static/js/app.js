@@ -670,8 +670,28 @@ document.getElementById('dataEntryForm')?.addEventListener('submit', async (e) =
 // INVENTORY
 // ============================================
 
+let categoriesCache = [];
+
+async function loadCategories() {
+    try {
+        categoriesCache = await api('/categories');
+        const select = document.querySelector('#itemForm [name="category_id"]');
+        if (select) {
+            select.innerHTML = '<option value="">Select Category</option>' +
+                categoriesCache.map(c => `<option value="${c.category_id}">${c.name}</option>`).join('');
+        }
+    } catch (error) {
+        console.error('Error loading categories:', error);
+    }
+}
+
 async function loadInventory() {
     try {
+        // Load categories first if not cached
+        if (categoriesCache.length === 0) {
+            await loadCategories();
+        }
+        
         const [items, distSummary] = await Promise.all([
             api('/relief-items/'),
             api('/distributions/summary')
@@ -702,12 +722,13 @@ async function loadInventory() {
         document.getElementById('inventoryTable').innerHTML = itemsWithDist.map(i => {
             const stockPercent = i.originalStock > 0 ? Math.round((i.stock_quantity / i.originalStock) * 100) : 0;
             const stockClass = stockPercent < 30 ? 'low' : (stockPercent < 60 ? 'medium' : '');
-            const unit = getUnit(i.category);
+            const categoryName = i.category_name || getCategoryName(i.category_id);
+            const unit = getUnit(categoryName);
             
             return `
                 <tr>
                     <td><strong>${i.item_name}</strong></td>
-                    <td>${i.category}</td>
+                    <td>${categoryName}</td>
                     <td>${i.originalStock} ${unit}</td>
                     <td>${i.distributed} ${unit}</td>
                     <td><span class="available-text">${i.stock_quantity} ${unit}</span></td>
@@ -718,7 +739,7 @@ async function loadInventory() {
                         </div>
                     </td>
                     <td class="actions">
-                        <button class="btn btn-primary btn-sm" onclick="editItem(${i.item_id}, '${i.item_name}', '${i.category}', ${i.stock_quantity})">Edit</button>
+                        <button class="btn btn-primary btn-sm" onclick="editItem(${i.item_id}, '${i.item_name}', ${i.category_id}, ${i.stock_quantity})">Edit</button>
                     </td>
                 </tr>
             `;
@@ -726,14 +747,19 @@ async function loadInventory() {
     } catch (error) { console.error('Error:', error); }
 }
 
-function getUnit(category) {
-    return { Food: 'kg', Water: 'L', Medical: 'kits', Hygiene: 'sets', Shelter: 'pcs' }[category] || 'pcs';
+function getCategoryName(categoryId) {
+    const cat = categoriesCache.find(c => c.category_id === categoryId);
+    return cat ? cat.name : 'Unknown';
 }
 
-function editItem(id, name, category, quantity) {
+function getUnit(categoryName) {
+    return { Food: 'kg', Water: 'L', Medical: 'kits', Hygiene: 'sets', Shelter: 'pcs' }[categoryName] || 'pcs';
+}
+
+function editItem(id, name, categoryId, quantity) {
     editingId = id;
     document.querySelector('#itemForm [name="item_name"]').value = name;
-    document.querySelector('#itemForm [name="category"]').value = category;
+    document.querySelector('#itemForm [name="category_id"]').value = categoryId;
     document.querySelector('#itemForm [name="stock_quantity"]').value = quantity;
     document.querySelector('#itemModal .modal-header h2').textContent = 'Edit Item';
     openModal('itemModal');
@@ -743,6 +769,7 @@ document.getElementById('itemForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.target));
     data.stock_quantity = parseInt(data.stock_quantity);
+    data.category_id = parseInt(data.category_id);
     try {
         await api(editingId ? `/relief-items/${editingId}` : '/relief-items/', editingId ? 'PUT' : 'POST', data);
         closeModal('itemModal');
@@ -914,7 +941,7 @@ function addDistItem() {
             item_id: itemId,
             item_name: item.item_name,
             quantity: qty,
-            unit: getUnit(item.category)
+            unit: getUnit(item.category_name)
         });
     }
     
@@ -1131,9 +1158,9 @@ function renderDamageByBarangay(households, reports, barangays) {
 function renderInventoryChart(items, distSummary) {
     const container = document.getElementById('inventoryCategoryChart');
     if (!container) return;
-    const categories = [...new Set(items.map(i => i.category))];
+    const categories = [...new Set(items.map(i => i.category_name || 'Unknown'))];
     const data = categories.map(cat => {
-        const catItems = items.filter(i => i.category === cat);
+        const catItems = items.filter(i => (i.category_name || 'Unknown') === cat);
         let avail = 0, dist = 0;
         catItems.forEach(i => {
             const d = distSummary.find(ds => ds.item_id === i.item_id);
@@ -1160,7 +1187,7 @@ function renderStockTable(items, distSummary) {
     table.innerHTML = items.map(i => {
         const d = distSummary.find(ds => ds.item_id === i.item_id);
         const dist = d ? d.distributed_quantity : 0;
-        return `<tr><td>${i.item_name}</td><td>${i.category}</td><td>${i.stock_quantity + dist}</td><td>${i.stock_quantity}</td><td>${dist}</td></tr>`;
+        return `<tr><td>${i.item_name}</td><td>${i.category_name || 'Unknown'}</td><td>${i.stock_quantity + dist}</td><td>${i.stock_quantity}</td><td>${dist}</td></tr>`;
     }).join('');
 }
 

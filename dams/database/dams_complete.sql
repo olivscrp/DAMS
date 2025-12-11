@@ -57,6 +57,7 @@ DROP TABLE IF EXISTS assistance_distributions CASCADE;
 DROP TABLE IF EXISTS verifications CASCADE;
 DROP TABLE IF EXISTS damage_reports CASCADE;
 DROP TABLE IF EXISTS relief_items CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
 DROP TABLE IF EXISTS residents CASCADE;
 DROP TABLE IF EXISTS households CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
@@ -224,7 +225,8 @@ CREATE INDEX idx_distributions_date ON assistance_distributions(distribution_dat
 CREATE INDEX idx_audit_log_table ON audit_log(table_name);
 CREATE INDEX idx_audit_log_date ON audit_log(performed_at);
 CREATE INDEX idx_users_role ON users(role);
-CREATE INDEX idx_relief_items_category ON relief_items(category);
+CREATE INDEX idx_relief_items_category ON relief_items(category_id);
+CREATE INDEX idx_categories_name ON categories(name);
 CREATE INDEX idx_barangays_name ON barangays(name);
 CREATE INDEX idx_municipalities_name ON municipalities(name);
 
@@ -748,7 +750,7 @@ CREATE OR REPLACE VIEW vw_distribution_summary AS
 SELECT 
     ri.item_id,
     ri.item_name,
-    ri.category,
+    c.name AS category,
     ri.stock_quantity,
     ri.minimum_stock,
     fn_get_stock_status(ri.item_id) AS stock_status,
@@ -757,13 +759,14 @@ SELECT
      WHERE ad.item_id = ri.item_id) AS total_distributed,
     ri.updated_at AS last_updated
 FROM relief_items ri
+JOIN categories c ON ri.category_id = c.category_id
 ORDER BY 
     CASE fn_get_stock_status(ri.item_id)
         WHEN 'Low' THEN 1
         WHEN 'Normal' THEN 2
         WHEN 'High' THEN 3
     END,
-    ri.category;
+    c.name;
 
 -- View 6: Audit trail view (Admin only)
 CREATE OR REPLACE VIEW vw_audit_trail AS
@@ -1084,22 +1087,30 @@ INSERT INTO residents (full_name, address, contact_number, age, is_pwd, is_senio
 ('Jose Fernandez', '147 Birch Blvd, Kapitolyo, Pasig', '09231234567', 40, FALSE, FALSE, 7),
 ('Linda Ramos', '258 Walnut Way, San Antonio, Pasig', '09241234567', 33, FALSE, FALSE, 8);
 
--- Insert sample relief items
-INSERT INTO relief_items (item_name, category, stock_quantity, minimum_stock, unit) VALUES
-('Rice (5kg bag)', 'Food', 150, 20, 'bag'),
-('Canned Goods Pack (6pcs)', 'Food', 200, 30, 'pack'),
-('Instant Noodles (10pcs)', 'Food', 300, 50, 'pack'),
-('Bottled Water (1L)', 'Water', 500, 100, 'bottle'),
-('Water Container (5gal)', 'Water', 50, 10, 'piece'),
-('Blanket', 'Shelter', 75, 15, 'piece'),
-('Sleeping Mat', 'Shelter', 60, 10, 'piece'),
-('Tarpaulin (10x12)', 'Shelter', 40, 8, 'piece'),
-('First Aid Kit', 'Medical', 45, 10, 'kit'),
-('Medicine Pack', 'Medical', 80, 15, 'pack'),
-('Hygiene Kit', 'Hygiene', 100, 20, 'kit'),
-('Sanitary Napkins', 'Hygiene', 120, 25, 'pack'),
-('Flashlight with Batteries', 'Other', 50, 10, 'piece'),
-('Portable Radio', 'Other', 25, 5, 'piece');
+-- Insert sample categories
+INSERT INTO categories (name, description) VALUES
+('Food', 'Food items and provisions'),
+('Water', 'Drinking water and water containers'),
+('Shelter', 'Shelter materials and bedding'),
+('Medical', 'Medical supplies and first aid'),
+('Hygiene', 'Personal hygiene and sanitation items');
+
+-- Insert sample relief items (using category_id FK)
+INSERT INTO relief_items (item_name, category_id, stock_quantity, minimum_stock, unit) VALUES
+('Rice (5kg bag)', 1, 150, 20, 'bag'),
+('Canned Goods Pack (6pcs)', 1, 200, 30, 'pack'),
+('Instant Noodles (10pcs)', 1, 300, 50, 'pack'),
+('Bottled Water (1L)', 2, 500, 100, 'bottle'),
+('Water Container (5gal)', 2, 50, 10, 'piece'),
+('Blanket', 3, 75, 15, 'piece'),
+('Sleeping Mat', 3, 60, 10, 'piece'),
+('Tarpaulin (10x12)', 3, 40, 8, 'piece'),
+('First Aid Kit', 4, 45, 10, 'kit'),
+('Medicine Pack', 4, 80, 15, 'pack'),
+('Hygiene Kit', 5, 100, 20, 'kit'),
+('Sanitary Napkins', 5, 120, 25, 'pack'),
+('Flashlight with Batteries', 3, 50, 10, 'piece'),
+('Portable Radio', 3, 25, 5, 'piece');
 
 -- Insert sample damage reports
 INSERT INTO damage_reports (household_id, reporter_id, damage_level, description, verification_status) VALUES

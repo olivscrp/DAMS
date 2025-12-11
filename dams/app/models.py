@@ -86,12 +86,23 @@ class Resident(Base):
     
     household = relationship("Household", back_populates="residents")
 
+class Category(Base):
+    __tablename__ = "categories"
+    
+    category_id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(50), unique=True, nullable=False, index=True)
+    description = Column(String(255))
+    created_at = Column(DateTime, server_default=func.now())
+    
+    relief_items = relationship("ReliefItem", back_populates="category")
+
+
 class ReliefItem(Base):
     __tablename__ = "relief_items"
     
     item_id = Column(Integer, primary_key=True, index=True)
     item_name = Column(String(100), nullable=False)
-    category = Column(String(50), nullable=False)
+    category_id = Column(Integer, ForeignKey("categories.category_id"), nullable=False)
     stock_quantity = Column(Integer, default=0)
     minimum_stock = Column(Integer, default=10)
     unit = Column(String(20), default='piece')
@@ -102,6 +113,7 @@ class ReliefItem(Base):
         CheckConstraint('stock_quantity >= 0', name='check_stock_quantity'),
     )
     
+    category = relationship("Category", back_populates="relief_items")
     distributions = relationship("AssistanceDistribution", back_populates="item")
 
 class DamageReport(Base):
