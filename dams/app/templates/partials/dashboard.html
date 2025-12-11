@@ -1,0 +1,69 @@
+<!-- Dashboard Section -->
+<div id="dashboardSection" class="content-section active">
+    <div class="dashboard-header">
+        <h2>Dashboard Overview</h2>
+        <p>Real-time tracking of affected households and relief distribution</p>
+    </div>
+
+    <!-- Stats Row 1 -->
+    <div class="stats-grid">
+        <div class="stat-card purple">
+            <h3 id="totalHouseholds">0</h3>
+            <p>Total Households</p>
+        </div>
+        <div class="stat-card blue">
+            <h3 id="affectedPersons">0</h3>
+            <p>Affected Persons</p>
+        </div>
+        <div class="stat-card red">
+            <h3 id="totallyDamaged">0</h3>
+            <p>Totally Damaged</p>
+        </div>
+        <div class="stat-card pink">
+            <h3 id="partiallyDamaged">0</h3>
+            <p>Partially Damaged</p>
+        </div>
+    </div>
+
+    <!-- Stats Row 2 -->
+    <div class="stats-grid">
+        <div class="stat-card teal">
+            <h3 id="servedHouseholds">0</h3>
+            <p>Households Served</p>
+        </div>
+        <div class="stat-card gray">
+            <h3 id="awaitingAid">0</h3>
+            <p>Awaiting Aid</p>
+        </div>
+        <div class="stat-card purple">
+            <h3 id="totalDistributions">0</h3>
+            <p>Aid Distributions</p>
+        </div>
+        <div class="stat-card green">
+            <h3 id="distributionRate">0%</h3>
+            <p>Distribution Rate</p>
+        </div>
+    </div>
+
+    <!-- Alert Box -->
+    <div class="alert-box" id="alertBox">
+        <div class="alert-header">
+            <span class="alert-icon">⚠️</span>
+            <strong><span id="awaitingCount">0</span> Households Awaiting Aid</strong>
+        </div>
+        <p>Priority should be given to totally damaged households.</p>
+        <div id="awaitingList" class="awaiting-list"></div>
+    </div>
+
+    <!-- Bottom Section -->
+    <div class="dashboard-bottom">
+        <div class="coverage-section">
+            <h3>Coverage by Barangay</h3>
+            <div id="barangayCoverage"></div>
+        </div>
+        <div class="activity-section">
+            <h3>Recent Activity</h3>
+            <div id="recentActivity"></div>
+        </div>
+    </div>
+</div>

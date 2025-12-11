@@ -1,0 +1,193 @@
+<!-- Modals -->
+
+<!-- Household Modal -->
+<div id="householdModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add Household</h2>
+            <button class="close-btn" onclick="closeModal('householdModal')">&times;</button>
+        </div>
+        <form id="householdForm">
+            <div class="form-group">
+                <label>Household Head</label>
+                <input type="text" name="household_head" required>
+            </div>
+            <div class="form-group">
+                <label>Barangay</label>
+                <input type="text" name="barangay_location" required>
+            </div>
+            <div class="form-group">
+                <label>Family Count</label>
+                <input type="number" name="family_count" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Save</button>
+        </form>
+    </div>
+</div>
+
+<!-- Resident Modal -->
+<div id="residentModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add Resident</h2>
+            <button class="close-btn" onclick="closeModal('residentModal')">&times;</button>
+        </div>
+        <form id="residentForm">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="full_name" required>
+            </div>
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" name="address">
+            </div>
+            <div class="form-group">
+                <label>Contact</label>
+                <input type="text" name="contact_number">
+            </div>
+            <div class="form-group">
+                <label>Household ID</label>
+                <input type="number" name="household_id" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Save</button>
+        </form>
+    </div>
+</div>
+
+<!-- Damage Modal -->
+<div id="damageModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add Damage Report</h2>
+            <button class="close-btn" onclick="closeModal('damageModal')">&times;</button>
+        </div>
+        <form id="damageForm">
+            <div class="form-group">
+                <label>Household ID</label>
+                <input type="number" name="household_id" required>
+            </div>
+            <div class="form-group">
+                <label>Damage Level</label>
+                <select name="damage_level" required>
+                    <option value="Minor">Minor</option>
+                    <option value="Moderate">Moderate</option>
+                    <option value="Severe">Severe</option>
+                    <option value="Total">Total</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" rows="3"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Save</button>
+        </form>
+    </div>
+</div>
+
+<!-- Item Modal -->
+<div id="itemModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add Relief Item</h2>
+            <button class="close-btn" onclick="closeModal('itemModal')">&times;</button>
+        </div>
+        <form id="itemForm">
+            <div class="form-group">
+                <label>Item Name</label>
+                <input type="text" name="item_name" required>
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <input type="text" name="category" required>
+            </div>
+            <div class="form-group">
+                <label>Stock Quantity</label>
+                <input type="number" name="stock_quantity" min="0" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Save</button>
+        </form>
+    </div>
+</div>
+
+<!-- Distribution Modal -->
+<div id="distributionModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>New Distribution</h2>
+            <button class="close-btn" onclick="closeModal('distributionModal')">&times;</button>
+        </div>
+        <form id="distributionForm">
+            <div class="form-group">
+                <label>Household ID</label>
+                <input type="number" name="household_id" required>
+            </div>
+            <div class="form-group">
+                <label>Item ID</label>
+                <input type="number" name="item_id" required>
+            </div>
+            <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" name="quantity" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Distribute</button>
+        </form>
+    </div>
+</div>
+
+<!-- Household Details Modal -->
+<div id="householdDetailsModal" class="modal">
+    <div class="modal-content modal-details">
+        <div class="modal-header">
+            <h2>Household Details</h2>
+            <button class="close-btn" onclick="closeModal('householdDetailsModal')">&times;</button>
+        </div>
+        <div class="details-content">
+            <div class="details-row">
+                <div class="details-field">
+                    <label>Household ID</label>
+                    <span id="detailHouseholdId" class="detail-value">-</span>
+                </div>
+                <div class="details-field">
+                    <label>Family Name</label>
+                    <span id="detailFamilyName" class="detail-value">-</span>
+                </div>
+            </div>
+            <div class="details-row">
+                <div class="details-field">
+                    <label>Head of Family</label>
+                    <span id="detailHeadOfFamily" class="detail-value">-</span>
+                </div>
+                <div class="details-field">
+                    <label>Contact</label>
+                    <span id="detailContactNumber" class="detail-value">-</span>
+                </div>
+            </div>
+            <div class="details-row full">
+                <div class="details-field">
+                    <label>Address</label>
+                    <span id="detailAddress" class="detail-value">-</span>
+                </div>
+            </div>
+            <div class="details-row">
+                <div class="details-field">
+                    <label>Members</label>
+                    <span id="detailMemberCount" class="detail-value">-</span>
+                </div>
+                <div class="details-field">
+                    <label>Damage Status</label>
+                    <span id="detailDamageStatus" class="detail-value">-</span>
+                </div>
+            </div>
+            <div class="details-row">
+                <div class="details-field">
+                    <label>Date Assessed</label>
+                    <span id="detailDateAssessed" class="detail-value">-</span>
+                </div>
+                <div class="details-field">
+                    <label>Assessed By</label>
+                    <span id="detailAssessedBy" class="detail-value">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

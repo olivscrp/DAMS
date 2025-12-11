@@ -1,0 +1,113 @@
+/* ============================================
+   PAGES - Data Entry, Inventory, Distribution, Reports
+   ============================================ */
+
+/* Data Entry Form */
+.info-text { color: var(--primary); font-size: 0.875rem; }
+
+.data-entry-form-container {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    border: 1px solid var(--gray-200);
+}
+
+.data-entry-form-container > h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--gray-100);
+}
+
+.form-section { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--gray-100); }
+.form-section:last-of-type { border-bottom: none; margin-bottom: 16px; }
+.form-section h4 { font-size: 0.9rem; font-weight: 600; color: var(--gray-800); margin-bottom: 16px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-row.half .form-group { max-width: 280px; }
+
+/* Inventory */
+.inventory-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+
+.inv-card { background: white; border: 1px solid var(--gray-200); border-radius: var(--radius-lg); padding: 20px; text-align: center; }
+.inv-card.inv-highlight { border-color: #ec4899; background: #fdf2f8; }
+.inv-card h3 { font-size: 1.75rem; font-weight: 600; margin-bottom: 4px; }
+.inv-card p { font-size: 0.875rem; margin-bottom: 4px; }
+
+.inv-sub { color: var(--gray-400); font-size: 0.75rem; }
+.inv-blue { color: #3b82f6; }
+.inv-green { color: var(--success); }
+.inv-pink { color: #ec4899; }
+
+.stock-level { display: flex; align-items: center; gap: 8px; }
+.stock-bar { width: 50px; height: 6px; background: var(--gray-100); border-radius: 3px; overflow: hidden; }
+.stock-fill { height: 100%; background: var(--success); border-radius: 3px; }
+.stock-fill.low { background: var(--danger); }
+.stock-fill.medium { background: var(--warning); }
+.stock-percent { font-size: 0.7rem; color: var(--gray-500); }
+.available-text { color: var(--success); font-weight: 500; }
+
+/* Category Colors */
+.cat-food { color: var(--warning); }
+.cat-water { color: #3b82f6; }
+.cat-medical { color: #ec4899; }
+.cat-hygiene { color: #8b5cf6; }
+.cat-shelter { color: var(--danger); }
+
+/* Aid Distribution */
+.dist-tabs, .report-tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--gray-200); }
+
+.dist-tab, .report-tab {
+    padding: 12px 20px;
+    border: none;
+    background: transparent;
+    color: var(--gray-500);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+}
+.dist-tab:hover, .report-tab:hover { color: var(--gray-700); }
+.dist-tab.active, .report-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+.dist-tab-content, .report-tab-content { display: none; }
+.dist-tab-content.active, .report-tab-content.active { display: block; }
+
+.dist-container { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+.dist-step { background: white; border-radius: var(--radius-lg); padding: 20px; border: 1px solid var(--gray-200); }
+.dist-step h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+.step-desc { color: var(--gray-500); font-size: 0.8rem; margin-bottom: 16px; }
+
+.household-search-box { margin-bottom: 12px; }
+.household-search-box input { width: 100%; padding: 10px 12px; border: 1px solid var(--gray-200); border-radius: var(--radius); font-size: 0.875rem; }
+
+.household-list { max-height: 320px; overflow-y: auto; }
+
+.household-item { padding: 12px; border: 1px solid var(--gray-200); border-radius: var(--radius); margin-bottom: 8px; cursor: pointer; transition: all 0.15s; }
+.household-item:hover { border-color: var(--primary); background: var(--gray-50); }
+.household-item.selected { border-color: var(--primary); background: #eef2ff; }
+
+.household-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.household-item-name { font-weight: 500; font-size: 0.9rem; }
+.household-item-status { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; }
+.household-item-status.eligible { background: #dcfce7; color: #166534; }
+.household-item-status.completed { background: #dbeafe; color: #1e40af; }
+.household-item-details { font-size: 0.8rem; color: var(--gray-500); }
+.household-item-details span { display: block; margin-bottom: 2px; }
+
+.selected-household { background: #eef2ff; border: 1px solid var(--primary); border-radius: var(--radius); padding: 12px; margin-bottom: 16px; }
+.selected-label { color: var(--gray-500); font-size: 0.8rem; }
+.selected-name { font-weight: 600; color: var(--primary); }
+
+/* Distribution History */
+.history-item { background: white; border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; border: 1px solid var(--gray-200); }
+.history-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.history-family { font-weight: 600; }
+.history-location, .history-date { color: var(--gray-500); font-size: 0.8rem; }
+.history-items h5 { font-size: 0.8rem; color: var(--gray-500); margin-bottom: 6px; }
+.history-items ul { list-style: none; }
+.history-items li { padding: 4px 0; font-size: 0.875rem; display: flex; align-items: center; gap: 6px; }
+.history-items li::before { content: "•"; color: var(--success); }

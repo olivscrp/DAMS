@@ -1,0 +1,54 @@
+/* ============================================
+   TABLES
+   ============================================ */
+
+.table-container {
+    background: white;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--gray-200);
+    overflow: hidden;
+}
+
+.table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--gray-200);
+}
+
+.table-header h2 { font-size: 1rem; font-weight: 600; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--gray-100); }
+
+th {
+    background: var(--gray-50);
+    font-weight: 500;
+    color: var(--gray-600);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+td { font-size: 0.875rem; }
+tr:hover { background: var(--gray-50); }
+tr:last-child td { border-bottom: none; }
+
+/* Table Cell Styles */
+.family-cell, .location-cell { display: flex; flex-direction: column; }
+.family-name, .location-barangay { font-weight: 500; }
+.family-head, .location-address { font-size: 0.75rem; color: var(--gray-500); }
+
+.household-id { font-family: 'SF Mono', Monaco, monospace; font-size: 0.8rem; color: var(--gray-500); }
+
+.damage-total { color: var(--danger); font-weight: 600; font-size: 0.8rem; }
+.damage-partial { color: var(--warning); font-weight: 600; font-size: 0.8rem; }
+.damage-none { color: var(--gray-400); font-size: 0.8rem; }
+
+.aid-received { color: var(--success); font-size: 0.8rem; font-weight: 500; }
+.aid-awaiting { color: var(--warning); font-size: 0.8rem; font-weight: 500; }
+
+.view-details-link { color: var(--primary); font-size: 0.8rem; cursor: pointer; }
+.view-details-link:hover { text-decoration: underline; }

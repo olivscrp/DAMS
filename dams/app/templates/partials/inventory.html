@@ -1,0 +1,50 @@
+<!-- Inventory Section -->
+<div id="inventorySection" class="content-section">
+    <div class="section-header">
+        <div>
+            <h2>Relief Goods Inventory</h2>
+            <p>Track and manage available relief supplies</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="inventory-summary">
+        <div class="inv-card">
+            <h3 id="invTotalItems" class="inv-blue">0</h3>
+            <p>Total Items</p>
+            <span id="invItemTypes" class="inv-sub">0 item types</span>
+        </div>
+        <div class="inv-card">
+            <h3 id="invAvailable" class="inv-green">0</h3>
+            <p>Available</p>
+            <span id="invAvailPercent" class="inv-sub">0% of total</span>
+        </div>
+        <div class="inv-card inv-highlight">
+            <h3 id="invDistributed" class="inv-pink">0</h3>
+            <p>Distributed</p>
+            <span id="invDistPercent" class="inv-sub">0% of total</span>
+        </div>
+    </div>
+
+    <!-- Stock Table -->
+    <div class="table-container">
+        <div class="table-header">
+            <h2>Stock Levels</h2>
+            <button class="btn btn-primary" onclick="openModal('itemModal')">+ Add Item</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Total</th>
+                    <th>Distributed</th>
+                    <th>Available</th>
+                    <th>Level</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryTable"></tbody>
+        </table>
+    </div>
+</div>

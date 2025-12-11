@@ -1,0 +1,154 @@
+<!-- Reports Section -->
+<div id="damageSection" class="content-section">
+    <div class="section-header">
+        <div>
+            <h2>Reports & Analytics</h2>
+            <p>Comprehensive data analysis</p>
+        </div>
+        <button class="btn btn-export" onclick="exportReport()">Export</button>
+    </div>
+
+    <div class="report-container">
+        <div class="report-tabs">
+            <button class="report-tab active" onclick="showReportTab('executive')">Summary</button>
+            <button class="report-tab" onclick="showReportTab('damage')">Damage</button>
+            <button class="report-tab" onclick="showReportTab('aid')">Distribution</button>
+            <button class="report-tab" onclick="showReportTab('inventory')">Inventory</button>
+        </div>
+
+        <!-- Executive Summary -->
+        <div id="executiveTab" class="report-tab-content active">
+            <div class="report-cards">
+                <div class="report-card blue-border">
+                    <h3 id="rptTotalHouseholds" class="rpt-blue">0</h3>
+                    <p>Households</p>
+                </div>
+                <div class="report-card green-border">
+                    <h3 id="rptAffectedPersons" class="rpt-green">0</h3>
+                    <p>Persons</p>
+                </div>
+                <div class="report-card red-border">
+                    <h3 id="rptTotallyDamaged" class="rpt-red">0</h3>
+                    <p>Total Damage</p>
+                </div>
+                <div class="report-card teal-border">
+                    <h3 id="rptAidDistributed" class="rpt-teal">0</h3>
+                    <p>Distributed</p>
+                </div>
+            </div>
+            <div class="report-charts">
+                <div class="chart-section">
+                    <h4>Damage Status</h4>
+                    <div id="damageStatusChart" class="chart-placeholder"></div>
+                </div>
+                <div class="chart-section">
+                    <h4>Aid Status</h4>
+                    <div id="aidStatusChart" class="chart-placeholder"></div>
+                </div>
+            </div>
+            <div class="chart-section full-width">
+                <h4>Coverage by Barangay</h4>
+                <div id="barangayChart" class="bar-chart"></div>
+                <div class="chart-legend">
+                    <span><i class="legend-box blue"></i> Total</span>
+                    <span><i class="legend-box teal"></i> Served</span>
+                    <span><i class="legend-box orange"></i> Unserved</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Damage Tab -->
+        <div id="damageTab" class="report-tab-content">
+            <div class="report-cards">
+                <div class="report-card red-border">
+                    <h3 id="rptTotalDmg" class="rpt-red">0</h3>
+                    <p>Total Damage</p>
+                    <span id="rptTotalDmgPct" class="rpt-sub">0%</span>
+                </div>
+                <div class="report-card orange-border">
+                    <h3 id="rptPartialDmg" class="rpt-orange">0</h3>
+                    <p>Partial</p>
+                    <span id="rptPartialDmgPct" class="rpt-sub">0%</span>
+                </div>
+                <div class="report-card green-border">
+                    <h3 id="rptNoDmg" class="rpt-green">0</h3>
+                    <p>No Damage</p>
+                    <span id="rptNoDmgPct" class="rpt-sub">0%</span>
+                </div>
+            </div>
+            <div class="chart-section full-width">
+                <h4>Damage by Barangay</h4>
+                <div id="damageByBarangayChart" class="bar-chart"></div>
+                <div class="chart-legend">
+                    <span><i class="legend-box red"></i> Total</span>
+                    <span><i class="legend-box orange"></i> Partial</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aid Tab -->
+        <div id="aidTab" class="report-tab-content">
+            <div class="report-cards">
+                <div class="report-card teal-border">
+                    <h3 id="rptServed" class="rpt-teal">0</h3>
+                    <p>Served</p>
+                    <span id="rptServedPct" class="rpt-sub">0%</span>
+                </div>
+                <div class="report-card orange-border">
+                    <h3 id="rptAwaiting" class="rpt-orange">0</h3>
+                    <p>Awaiting</p>
+                </div>
+                <div class="report-card blue-border">
+                    <h3 id="rptTotalDist" class="rpt-blue">0</h3>
+                    <p>Distributions</p>
+                </div>
+            </div>
+            <div class="chart-section full-width">
+                <h4>Aid Coverage</h4>
+                <div id="aidByBarangayChart" class="bar-chart"></div>
+                <div class="chart-legend">
+                    <span><i class="legend-box teal"></i> Served</span>
+                    <span><i class="legend-box orange"></i> Unserved</span>
+                </div>
+            </div>
+            <div class="recent-dist-section">
+                <h4>Recent Distributions</h4>
+                <div id="recentDistList"></div>
+            </div>
+        </div>
+
+        <!-- Inventory Tab -->
+        <div id="inventoryTab" class="report-tab-content">
+            <div class="report-cards">
+                <div class="report-card blue-border">
+                    <h3 id="rptInvTotal" class="rpt-blue">0</h3>
+                    <p>Total Stock</p>
+                    <span id="rptInvTypes" class="rpt-sub">0 types</span>
+                </div>
+                <div class="report-card green-border">
+                    <h3 id="rptInvAvail" class="rpt-green">0</h3>
+                    <p>Available</p>
+                </div>
+                <div class="report-card orange-border">
+                    <h3 id="rptInvDist" class="rpt-orange">0</h3>
+                    <p>Distributed</p>
+                </div>
+            </div>
+            <div class="chart-section full-width">
+                <h4>By Category</h4>
+                <div id="inventoryCategoryChart" class="bar-chart"></div>
+                <div class="chart-legend">
+                    <span><i class="legend-box teal"></i> Available</span>
+                    <span><i class="legend-box orange"></i> Distributed</span>
+                </div>
+            </div>
+            <div class="table-container" style="margin-top:16px;">
+                <div class="table-header"><h2>Stock Levels</h2></div>
+                <table>
+                    <thead><tr><th>Item</th><th>Category</th><th>Total</th><th>Available</th><th>Distributed</th></tr></thead>
+                    <tbody id="rptStockTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

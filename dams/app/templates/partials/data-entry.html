@@ -1,0 +1,129 @@
+<!-- Data Entry Section -->
+<div id="residentsSection" class="content-section">
+    <div class="section-header">
+        <div>
+            <h2>Household Data Entry</h2>
+            <p class="info-text">Fields marked with <span class="required">*</span> are required.</p>
+        </div>
+    </div>
+
+    <div class="data-entry-form-container">
+        <h3>Assessment Form</h3>
+        
+        <form id="dataEntryForm">
+            <!-- Basic Information -->
+            <div class="form-section">
+                <h4>Basic Information</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Household ID <span class="required">*</span></label>
+                        <input type="text" name="household_id_display" placeholder="e.g., HH-0-001" id="entryHouseholdId">
+                    </div>
+                    <div class="form-group">
+                        <label>Family Name <span class="required">*</span></label>
+                        <input type="text" name="family_name" placeholder="e.g., Santos Family" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Head of Family <span class="required">*</span></label>
+                        <input type="text" name="head_of_family" placeholder="Full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Number <span class="required">*</span></label>
+                        <input type="text" name="contact_number" placeholder="+63-xxx-xxx-xxxx" required>
+                    </div>
+                </div>
+                <div class="form-row half">
+                    <div class="form-group">
+                        <label>Family Members <span class="required">*</span></label>
+                        <input type="number" name="family_count" min="1" required>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location Details -->
+            <div class="form-section">
+                <h4>Location</h4>
+                <div class="form-group">
+                    <label>Street Address <span class="required">*</span></label>
+                    <input type="text" name="street_address" placeholder="House number and street" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Barangay <span class="required">*</span></label>
+                        <select name="barangay" id="entryBarangay" required>
+                            <option value="">Select Barangay</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Municipality <span class="required">*</span></label>
+                        <input type="text" name="municipality" placeholder="Municipality" required>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline" onclick="captureGPS()">📍 Capture GPS</button>
+            </div>
+
+            <!-- Damage Assessment -->
+            <div class="form-section">
+                <h4>Damage Assessment</h4>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Damage Level <span class="required">*</span></label>
+                        <select name="damage_status" required>
+                            <option value="None">No Damage</option>
+                            <option value="Minor">Minor</option>
+                            <option value="Moderate">Moderate</option>
+                            <option value="Severe">Severe</option>
+                            <option value="Total">Total</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Needs Assistance?</label>
+                        <div class="radio-group">
+                            <label class="radio-label"><input type="radio" name="needs_assistance" value="yes" checked> Yes</label>
+                            <label class="radio-label"><input type="radio" name="needs_assistance" value="no"> No</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Assessor -->
+            <div class="form-section">
+                <h4>Assessor</h4>
+                <div class="form-group">
+                    <label>Assessed By <span class="required">*</span></label>
+                    <input type="text" name="assessed_by" placeholder="Name and role" required>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="form-section">
+                <h4>Notes</h4>
+                <div class="form-group">
+                    <textarea name="notes" rows="3" placeholder="Additional observations..."></textarea>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Submit Record</button>
+        </form>
+    </div>
+
+    <!-- Recent Entries -->
+    <div class="table-container" style="margin-top: 24px;">
+        <div class="table-header"><h2>Recent Entries</h2></div>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Family</th>
+                    <th>Location</th>
+                    <th>Members</th>
+                    <th>Damage</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="recentEntriesTable"></tbody>
+        </table>
+    </div>
+</div>

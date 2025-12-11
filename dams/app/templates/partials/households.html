@@ -1,0 +1,51 @@
+<!-- Households Section -->
+<div id="householdsSection" class="content-section">
+    <div class="section-header">
+        <div>
+            <h2>Household Registry</h2>
+            <p>Complete data of affected households</p>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('householdModal')">+ Add Household</button>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="search-filter-box">
+        <input type="text" id="householdSearch" class="search-input" placeholder="Search by family name, ID, or address...">
+        <div class="filters-row">
+            <span>Filters:</span>
+            <select id="filterBarangay" class="filter-select">
+                <option value="">All Barangays</option>
+            </select>
+            <select id="filterDamage" class="filter-select">
+                <option value="">All Damage</option>
+                <option value="Total">Total</option>
+                <option value="Partial">Partial</option>
+                <option value="None">None</option>
+            </select>
+            <select id="filterAidStatus" class="filter-select">
+                <option value="">All Status</option>
+                <option value="served">Received</option>
+                <option value="unserved">Awaiting</option>
+            </select>
+            <span id="householdCount" class="result-count">0 households</span>
+        </div>
+    </div>
+
+    <!-- Households Table -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Family</th>
+                    <th>Location</th>
+                    <th>Members</th>
+                    <th>Damage</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="householdsTable"></tbody>
+        </table>
+    </div>
+</div>

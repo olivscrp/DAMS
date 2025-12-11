@@ -1,0 +1,76 @@
+<!-- Aid Distribution Section -->
+<div id="distributionsSection" class="content-section">
+    <div class="section-header">
+        <div>
+            <h2>Aid Distribution</h2>
+            <p>Record and track relief goods distribution</p>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="dist-tabs">
+        <button class="dist-tab active" onclick="showDistTab('distribute')">Distribute Aid</button>
+        <button class="dist-tab" onclick="showDistTab('history')">History (<span id="historyCount">0</span>)</button>
+    </div>
+
+    <!-- Distribute Tab -->
+    <div id="distributeTab" class="dist-tab-content active">
+        <div class="dist-container">
+            <!-- Step 1 -->
+            <div class="dist-step">
+                <h4>1. Select Household</h4>
+                <p class="step-desc">Search for the family to receive assistance</p>
+                <div class="household-search-box">
+                    <input type="text" id="distHouseholdSearch" placeholder="Search by name or ID..." onkeyup="searchDistHouseholds()">
+                </div>
+                <div id="distHouseholdList" class="household-list"></div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="dist-step">
+                <h4>2. Record Distribution</h4>
+                <p class="step-desc">Add items to distribute</p>
+                
+                <div id="selectedHouseholdInfo" class="selected-household" style="display:none;">
+                    <span class="selected-label">Selected:</span>
+                    <span id="selectedHouseholdName" class="selected-name"></span>
+                </div>
+
+                <form id="distForm">
+                    <input type="hidden" id="distHouseholdId" name="household_id">
+                    
+                    <div class="form-group">
+                        <label>Item <span class="required">*</span></label>
+                        <select name="item_id" id="distItemSelect" required>
+                            <option value="">Select item...</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Quantity <span class="required">*</span></label>
+                            <input type="number" name="quantity" min="1" value="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Unit</label>
+                            <input type="text" name="unit" value="pcs" readonly>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Remarks</label>
+                        <textarea name="remarks" rows="2" placeholder="Notes..."></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-full">Complete Distribution</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="historyTab" class="dist-tab-content">
+        <h3 style="margin-bottom:20px;">Distribution History</h3>
+        <div id="distributionHistory"></div>
+    </div>
+</div>
