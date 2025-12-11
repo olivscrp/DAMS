@@ -116,3 +116,20 @@ async function deleteItem(id) {
     try { await api(`/relief-items/${id}`, 'DELETE'); loadInventory(); }
     catch (error) { alert('Error: ' + error.message); }
 }
+
+
+// Category form handler
+document.getElementById('categoryForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    try {
+        await api('/categories', 'POST', data);
+        closeModal('categoryModal');
+        e.target.reset();
+        // Reload categories dropdown
+        await loadCategories();
+        alert('Category added!');
+    } catch (error) { 
+        alert('Error: ' + error.message); 
+    }
+});
