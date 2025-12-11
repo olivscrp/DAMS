@@ -411,7 +411,7 @@ BEGIN
     SET status = 'served', updated_at = CURRENT_TIMESTAMP
     WHERE household_id = p_household_id;
     
-    COMMIT;
+    -- Note: COMMIT handled by calling application/transaction manager
 END;
 $$;
 
@@ -466,7 +466,7 @@ BEGIN
         WHERE household_id = v_household_id;
     END IF;
     
-    COMMIT;
+    -- Note: COMMIT handled by calling application/transaction manager
 END;
 $$;
 
@@ -494,7 +494,7 @@ BEGIN
     INSERT INTO households (household_head, barangay_location, family_count, created_by)
     VALUES (TRIM(p_household_head), TRIM(p_barangay), p_family_count, p_created_by);
     
-    COMMIT;
+    -- Note: COMMIT handled by calling application/transaction manager
 END;
 $$;
 
@@ -534,7 +534,7 @@ BEGIN
         RAISE EXCEPTION 'Invalid operation. Use ADD or SUBTRACT';
     END IF;
     
-    COMMIT;
+    -- Note: COMMIT handled by calling application/transaction manager
 END;
 $$;
 
@@ -571,7 +571,7 @@ BEGIN
     INSERT INTO damage_reports (household_id, reporter_id, damage_level, description)
     VALUES (p_household_id, p_reporter_id, p_damage_level, p_description);
     
-    COMMIT;
+    -- Note: COMMIT handled by calling application/transaction manager
 END;
 $$;
 

@@ -32,7 +32,6 @@ def create_distribution(db: Session, distribution: DistributionCreate,
         return None
     
     try:
-        # Use stored procedure for atomic transaction
         db.execute(
             text("CALL sp_distribute_relief(:household_id, :item_id, :quantity, :encoded_by)"),
             {
@@ -50,7 +49,6 @@ def create_distribution(db: Session, distribution: DistributionCreate,
         ).order_by(AssistanceDistribution.distribution_id.desc()).first()
     except Exception as e:
         db.rollback()
-        # Return None for expected errors (insufficient stock, unauthorized, etc.)
         return None
 
 def get_distribution_summary(db: Session) -> List[dict]:
