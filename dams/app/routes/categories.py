@@ -6,7 +6,7 @@ from ..crud import categories as crud
 from ..schemas import CategoryCreate, CategoryResponse
 from ..auth import get_current_user
 
-router = APIRouter(prefix="/api/categories", tags=["categories"])
+router = APIRouter(prefix="/categories", tags=["categories"])
 
 
 @router.get("", response_model=List[CategoryResponse])
@@ -32,10 +32,10 @@ def get_category(category_id: int, db: Session = Depends(get_db)):
 def create_category(
     category: CategoryCreate,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     """Create a new category (Admin only)"""
-    if current_user["role"] != "Admin":
+    if current_user.role != "Admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     existing = crud.get_category_by_name(db, category.name)
@@ -49,10 +49,10 @@ def create_category(
 def delete_category(
     category_id: int,
     db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
+    current_user=Depends(get_current_user)
 ):
     """Delete a category (Admin only)"""
-    if current_user["role"] != "Admin":
+    if current_user.role != "Admin":
         raise HTTPException(status_code=403, detail="Admin access required")
     
     if not crud.delete_category(db, category_id):

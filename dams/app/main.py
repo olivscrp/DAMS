@@ -135,7 +135,7 @@ app.include_router(distributions_router, prefix="/api")
 app.include_router(reports_router, prefix="/api")
 app.include_router(barangays_router, prefix="/api")
 app.include_router(municipalities_router, prefix="/api")
-app.include_router(categories_router)
+app.include_router(categories_router, prefix="/api")
 
 @app.get("/")
 async def root(request: Request):
