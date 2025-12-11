@@ -12,6 +12,7 @@ class UserRole(str, Enum):
 class HouseholdStatus(str, Enum):
     served = "served"
     unserved = "unserved"
+    partially_served = "partially_served"
 
 class DamageLevel(str, Enum):
     Minor = "Minor"
@@ -72,8 +73,9 @@ class HouseholdUpdate(BaseModel):
 class HouseholdResponse(HouseholdBase):
     household_id: int
     status: HouseholdStatus
+    priority_level: Optional[int] = 0
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
@@ -106,6 +108,8 @@ class ReliefItemBase(BaseModel):
     item_name: str = Field(..., max_length=100)
     category: str = Field(..., max_length=50)
     stock_quantity: int = Field(default=0, ge=0)
+    minimum_stock: Optional[int] = Field(default=10, ge=0)
+    unit: Optional[str] = Field(default='piece', max_length=20)
 
 class ReliefItemCreate(ReliefItemBase):
     pass
@@ -114,11 +118,13 @@ class ReliefItemUpdate(BaseModel):
     item_name: Optional[str] = Field(None, max_length=100)
     category: Optional[str] = Field(None, max_length=50)
     stock_quantity: Optional[int] = Field(None, ge=0)
+    minimum_stock: Optional[int] = Field(None, ge=0)
+    unit: Optional[str] = Field(None, max_length=20)
 
 class ReliefItemResponse(ReliefItemBase):
     item_id: int
     created_at: datetime
-    updated_at: datetime
+    updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
