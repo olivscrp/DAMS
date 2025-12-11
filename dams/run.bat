@@ -1,3 +1,6 @@
 @echo off
+echo Building assets...
+python build.py
+echo.
 echo Starting DAMS...
 python -m uvicorn app.main:app --reload --port 8080
