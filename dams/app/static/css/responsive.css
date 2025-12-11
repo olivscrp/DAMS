@@ -6,6 +6,10 @@
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
     .report-cards { grid-template-columns: repeat(2, 1fr); }
     .inventory-summary { grid-template-columns: repeat(2, 1fr); }
+    
+    .login-container { flex-direction: column; gap: 40px; }
+    .login-info { flex-direction: row; max-width: 100%; }
+    .info-card { flex: 1; }
 }
 
 @media (max-width: 768px) {
@@ -31,6 +35,10 @@
     
     .table-container { overflow-x: auto; }
     table { min-width: 600px; }
+    
+    .login-container { padding: 20px; }
+    .login-info { display: none; }
+    .login-box { padding: 32px 24px; }
 }
 
 @media (max-width: 480px) {

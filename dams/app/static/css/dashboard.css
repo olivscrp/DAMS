@@ -14,11 +14,11 @@
 .stat-card p { color: var(--gray-500); font-size: 0.8rem; }
 
 .stat-card.purple h3 { color: var(--primary); }
-.stat-card.blue h3 { color: #3b82f6; }
+.stat-card.blue h3 { color: var(--info); }
 .stat-card.red h3 { color: var(--danger); }
-.stat-card.pink h3 { color: #ec4899; }
-.stat-card.teal h3 { color: var(--success); }
-.stat-card.gray h3 { color: var(--gray-500); }
+.stat-card.pink h3 { color: var(--warning); }
+.stat-card.teal h3 { color: var(--primary); }
+.stat-card.gray h3 { color: var(--gray-600); }
 .stat-card.green h3 { color: var(--success); }
 
 /* Awaiting List */

@@ -60,6 +60,8 @@ DROP TABLE IF EXISTS relief_items CASCADE;
 DROP TABLE IF EXISTS residents CASCADE;
 DROP TABLE IF EXISTS households CASCADE;
 DROP TABLE IF EXISTS users CASCADE;
+DROP TABLE IF EXISTS barangays CASCADE;
+DROP TABLE IF EXISTS municipalities CASCADE;
 
 -- Drop roles if exist (ignore errors if they don't exist)
 DO $$
@@ -182,6 +184,22 @@ CREATE TABLE audit_log (
     ip_address VARCHAR(45)
 );
 
+-- Barangays table
+-- Stores list of barangays for dropdown selection
+CREATE TABLE barangays (
+    barangay_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Municipalities table
+-- Stores list of municipalities for dropdown selection
+CREATE TABLE municipalities (
+    municipality_id SERIAL PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ============================================================================
 -- SECTION 3: INDEXES FOR PERFORMANCE
 -- ============================================================================
@@ -196,6 +214,8 @@ CREATE INDEX idx_audit_log_table ON audit_log(table_name);
 CREATE INDEX idx_audit_log_date ON audit_log(performed_at);
 CREATE INDEX idx_users_role ON users(role);
 CREATE INDEX idx_relief_items_category ON relief_items(category);
+CREATE INDEX idx_barangays_name ON barangays(name);
+CREATE INDEX idx_municipalities_name ON municipalities(name);
 
 
 -- ============================================================================
@@ -982,30 +1002,41 @@ INSERT INTO users (full_name, username, password_hash, role, is_active) VALUES
 ('Pedro Reyes', 'responder1', '$2b$12$kLTHE0gw3TDZ9PEjay7ih.32fvj1qW8b3EdOlcFgBPY.Cg6NQMdfS', 'Responder', TRUE),
 ('Ana Garcia', 'responder2', '$2b$12$5e1nYz0AoTrvpE5VZ8fD2eofeF2H/4Icgr6SZAGrm1zI1jBnKKtyK', 'Responder', TRUE);
 
+-- Insert sample barangays
+INSERT INTO barangays (name) VALUES
+('San Jose'),
+('Poblacion'),
+('Mabini'),
+('Rizal');
+
+-- Insert sample municipalities
+INSERT INTO municipalities (name) VALUES
+('Sample Municipality');
+
 -- Insert sample households
 INSERT INTO households (household_head, barangay_location, family_count, status, priority_level, created_by) VALUES
-('Roberto Santos', 'Barangay San Jose', 5, 'unserved', 0, 1),
-('Elena Cruz', 'Barangay Poblacion', 3, 'unserved', 0, 1),
-('Miguel Reyes', 'Barangay San Jose', 4, 'unserved', 0, 2),
-('Carmen Garcia', 'Barangay Mabini', 6, 'unserved', 0, 2),
-('Antonio Lopez', 'Barangay Poblacion', 2, 'unserved', 0, 1),
-('Rosa Martinez', 'Barangay Rizal', 7, 'unserved', 0, 2),
-('Jose Fernandez', 'Barangay San Jose', 4, 'unserved', 0, 1),
-('Linda Ramos', 'Barangay Mabini', 3, 'unserved', 0, 2);
+('Roberto Santos', 'San Jose', 5, 'unserved', 0, 1),
+('Elena Cruz', 'Poblacion', 3, 'unserved', 0, 1),
+('Miguel Reyes', 'San Jose', 4, 'unserved', 0, 2),
+('Carmen Garcia', 'Mabini', 6, 'unserved', 0, 2),
+('Antonio Lopez', 'Poblacion', 2, 'unserved', 0, 1),
+('Rosa Martinez', 'Rizal', 7, 'unserved', 0, 2),
+('Jose Fernandez', 'San Jose', 4, 'unserved', 0, 1),
+('Linda Ramos', 'Mabini', 3, 'unserved', 0, 2);
 
 -- Insert sample residents
 INSERT INTO residents (full_name, address, contact_number, age, is_pwd, is_senior, household_id) VALUES
-('Roberto Santos', '123 Main St, Barangay San Jose', '09171234567', 45, FALSE, FALSE, 1),
-('Maria Santos', '123 Main St, Barangay San Jose', '09171234568', 42, FALSE, FALSE, 1),
-('Juan Santos Jr.', '123 Main St, Barangay San Jose', NULL, 18, FALSE, FALSE, 1),
-('Elena Cruz', '456 Oak Ave, Barangay Poblacion', '09181234567', 65, FALSE, TRUE, 2),
-('Pedro Cruz', '456 Oak Ave, Barangay Poblacion', '09181234568', 68, TRUE, TRUE, 2),
-('Miguel Reyes', '789 Pine Rd, Barangay San Jose', '09191234567', 35, FALSE, FALSE, 3),
-('Carmen Garcia', '321 Elm St, Barangay Mabini', '09201234567', 50, FALSE, FALSE, 4),
-('Antonio Lopez', '654 Maple Dr, Barangay Poblacion', '09211234567', 28, FALSE, FALSE, 5),
-('Rosa Martinez', '987 Cedar Ln, Barangay Rizal', '09221234567', 55, FALSE, FALSE, 6),
-('Jose Fernandez', '147 Birch Blvd, Barangay San Jose', '09231234567', 40, FALSE, FALSE, 7),
-('Linda Ramos', '258 Walnut Way, Barangay Mabini', '09241234567', 33, FALSE, FALSE, 8);
+('Roberto Santos', '123 Main St, San Jose', '09171234567', 45, FALSE, FALSE, 1),
+('Maria Santos', '123 Main St, San Jose', '09171234568', 42, FALSE, FALSE, 1),
+('Juan Santos Jr.', '123 Main St, San Jose', NULL, 18, FALSE, FALSE, 1),
+('Elena Cruz', '456 Oak Ave, Poblacion', '09181234567', 65, FALSE, TRUE, 2),
+('Pedro Cruz', '456 Oak Ave, Poblacion', '09181234568', 68, TRUE, TRUE, 2),
+('Miguel Reyes', '789 Pine Rd, San Jose', '09191234567', 35, FALSE, FALSE, 3),
+('Carmen Garcia', '321 Elm St, Mabini', '09201234567', 50, FALSE, FALSE, 4),
+('Antonio Lopez', '654 Maple Dr, Poblacion', '09211234567', 28, FALSE, FALSE, 5),
+('Rosa Martinez', '987 Cedar Ln, Rizal', '09221234567', 55, FALSE, FALSE, 6),
+('Jose Fernandez', '147 Birch Blvd, San Jose', '09231234567', 40, FALSE, FALSE, 7),
+('Linda Ramos', '258 Walnut Way, Mabini', '09241234567', 33, FALSE, FALSE, 8);
 
 -- Insert sample relief items
 INSERT INTO relief_items (item_name, category, stock_quantity, minimum_stock, unit) VALUES

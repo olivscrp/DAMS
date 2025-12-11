@@ -16,8 +16,8 @@
     gap: 6px;
 }
 
-.btn-primary { background: var(--primary); color: white; }
-.btn-primary:hover { background: var(--primary-dark); }
+.btn-primary { background: var(--primary); color: white; box-shadow: 0 1px 2px rgba(15, 118, 110, 0.2); }
+.btn-primary:hover { background: var(--primary-dark); box-shadow: 0 2px 4px rgba(15, 118, 110, 0.3); }
 .btn-success { background: var(--success); color: white; }
 .btn-warning { background: var(--warning); color: white; }
 .btn-danger { background: var(--danger); color: white; }

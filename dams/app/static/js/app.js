@@ -265,17 +265,29 @@ let allDamageReports = [];
 
 async function loadHouseholds() {
     try {
-        const [households, reports] = await Promise.all([
+        const [households, reports, barangays] = await Promise.all([
             api('/households/'),
-            api('/damage-reports/')
+            api('/damage-reports/'),
+            api('/barangays/')
         ]);
         
         allHouseholds = households;
         allDamageReports = reports;
         
-        const barangays = [...new Set(households.map(h => h.barangay_location))];
-        document.getElementById('filterBarangay').innerHTML = '<option value="">All Barangays</option>' + 
-            barangays.map(b => `<option value="${b}">${b}</option>`).join('');
+        // Update filter dropdown with barangays from API
+        const filterBarangay = document.getElementById('filterBarangay');
+        if (filterBarangay) {
+            filterBarangay.innerHTML = '<option value="">All Barangays</option>' + 
+                barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+        }
+        
+        // Update modal barangay select
+        const modalBarangay = document.querySelector('#householdForm .barangay-select');
+        if (modalBarangay) {
+            modalBarangay.innerHTML = '<option value="">Select Barangay</option>' + 
+                barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('') +
+                '<option value="__new__">+ Add New Barangay</option>';
+        }
         
         renderHouseholds();
     } catch (error) { console.error('Error:', error); }
@@ -400,17 +412,103 @@ async function deleteHousehold(id) {
 // DATA ENTRY (RESIDENTS)
 // ============================================
 
+async function loadBarangayDropdowns() {
+    try {
+        const barangays = await api('/barangays/');
+        const options = '<option value="">Select Barangay</option>' + 
+            barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('') +
+            '<option value="__new__">+ Add New Barangay</option>';
+        
+        document.querySelectorAll('.barangay-select').forEach(select => {
+            const currentVal = select.value;
+            select.innerHTML = options;
+            if (currentVal && currentVal !== '__new__') select.value = currentVal;
+        });
+        
+        const filterBarangay = document.getElementById('filterBarangay');
+        if (filterBarangay) {
+            filterBarangay.innerHTML = '<option value="">All Barangays</option>' + 
+                barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+        }
+        
+        return barangays;
+    } catch (error) {
+        console.error('Error loading barangays:', error);
+        return [];
+    }
+}
+
+async function loadMunicipalityDropdowns() {
+    try {
+        const municipalities = await api('/municipalities/');
+        const options = '<option value="">Select Municipality</option>' + 
+            municipalities.map(m => `<option value="${m.name}">${m.name}</option>`).join('') +
+            '<option value="__new__">+ Add New Municipality</option>';
+        
+        document.querySelectorAll('.municipality-select').forEach(select => {
+            const currentVal = select.value;
+            select.innerHTML = options;
+            if (currentVal && currentVal !== '__new__') select.value = currentVal;
+        });
+        
+        return municipalities;
+    } catch (error) {
+        console.error('Error loading municipalities:', error);
+        return [];
+    }
+}
+
+async function handleBarangaySelect(selectElement) {
+    if (selectElement.value === '__new__') {
+        const newName = prompt('Enter new barangay name:');
+        if (newName && newName.trim()) {
+            try {
+                await api('/barangays/', 'POST', { name: newName.trim() });
+                await loadBarangayDropdowns();
+                selectElement.value = newName.trim();
+            } catch (error) {
+                alert('Error: ' + (error.message || 'Could not add barangay'));
+                selectElement.value = '';
+            }
+        } else {
+            selectElement.value = '';
+        }
+    }
+}
+
+async function handleMunicipalitySelect(selectElement) {
+    if (selectElement.value === '__new__') {
+        const newName = prompt('Enter new municipality name:');
+        if (newName && newName.trim()) {
+            try {
+                await api('/municipalities/', 'POST', { name: newName.trim() });
+                await loadMunicipalityDropdowns();
+                selectElement.value = newName.trim();
+            } catch (error) {
+                alert('Error: ' + (error.message || 'Could not add municipality'));
+                selectElement.value = '';
+            }
+        } else {
+            selectElement.value = '';
+        }
+    }
+}
+
+// Attach change handlers
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.barangay-select').forEach(select => {
+        select.addEventListener('change', (e) => handleBarangaySelect(e.target));
+    });
+    document.querySelectorAll('.municipality-select').forEach(select => {
+        select.addEventListener('change', (e) => handleMunicipalitySelect(e.target));
+    });
+});
+
 async function loadResidents() {
     try {
-        const households = await api('/households/');
-        const barangays = [...new Set(households.map(h => h.barangay_location))];
+        await Promise.all([loadBarangayDropdowns(), loadMunicipalityDropdowns()]);
         
-        const barangaySelect = document.getElementById('entryBarangay');
-        if (barangaySelect) {
-            barangaySelect.innerHTML = '<option value="">Select Barangay</option>' + 
-                barangays.map(b => `<option value="${b}">${b}</option>`).join('') +
-                '<option value="new">+ Add New</option>';
-        }
+        const households = await api('/households/');
         
         const nextId = households.length > 0 ? Math.max(...households.map(h => h.household_id)) + 1 : 1;
         const idInput = document.getElementById('entryHouseholdId');
@@ -453,10 +551,15 @@ document.getElementById('dataEntryForm')?.addEventListener('submit', async (e) =
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.target));
     
+    if (!data.barangay || data.barangay === '__new__') {
+        alert('Please select a barangay');
+        return;
+    }
+    
     try {
         const householdData = {
             household_head: data.head_of_family,
-            barangay_location: data.barangay === 'new' ? prompt('Enter new barangay:') : data.barangay,
+            barangay_location: data.barangay,
             family_count: parseInt(data.family_count)
         };
         
@@ -472,7 +575,7 @@ document.getElementById('dataEntryForm')?.addEventListener('submit', async (e) =
         
         await api('/residents/', 'POST', {
             full_name: data.head_of_family,
-            address: `${data.street_address}, ${data.barangay}, ${data.municipality}`,
+            address: `${data.street_address || ''}, ${data.barangay}, ${data.municipality || ''}`.replace(/^, |, $/g, ''),
             contact_number: data.contact_number,
             household_id: household.household_id
         });

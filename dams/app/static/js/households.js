@@ -7,17 +7,29 @@ let allDamageReports = [];
 
 async function loadHouseholds() {
     try {
-        const [households, reports] = await Promise.all([
+        const [households, reports, barangays] = await Promise.all([
             api('/households/'),
-            api('/damage-reports/')
+            api('/damage-reports/'),
+            api('/barangays/')
         ]);
         
         allHouseholds = households;
         allDamageReports = reports;
         
-        const barangays = [...new Set(households.map(h => h.barangay_location))];
-        document.getElementById('filterBarangay').innerHTML = '<option value="">All Barangays</option>' + 
-            barangays.map(b => `<option value="${b}">${b}</option>`).join('');
+        // Update filter dropdown with barangays from API
+        const filterBarangay = document.getElementById('filterBarangay');
+        if (filterBarangay) {
+            filterBarangay.innerHTML = '<option value="">All Barangays</option>' + 
+                barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+        }
+        
+        // Update modal barangay select
+        const modalBarangay = document.querySelector('#householdForm .barangay-select');
+        if (modalBarangay) {
+            modalBarangay.innerHTML = '<option value="">Select Barangay</option>' + 
+                barangays.map(b => `<option value="${b.name}">${b.name}</option>`).join('') +
+                '<option value="__new__">+ Add New Barangay</option>';
+        }
         
         renderHouseholds();
     } catch (error) { console.error('Error:', error); }

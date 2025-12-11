@@ -7,3 +7,5 @@ from .damage_reports import router as damage_reports_router
 from .verifications import router as verifications_router
 from .distributions import router as distributions_router
 from .reports import router as reports_router
+from .barangays import router as barangays_router
+from .municipalities import router as municipalities_router

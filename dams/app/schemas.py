@@ -199,3 +199,33 @@ class InventoryStatus(BaseModel):
     category: str
     stock_quantity: int
     distributed_quantity: int
+
+
+# Barangay Schemas
+class BarangayBase(BaseModel):
+    name: str = Field(..., max_length=100)
+
+class BarangayCreate(BarangayBase):
+    pass
+
+class BarangayResponse(BarangayBase):
+    barangay_id: int
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+
+# Municipality Schemas
+class MunicipalityBase(BaseModel):
+    name: str = Field(..., max_length=100)
+
+class MunicipalityCreate(MunicipalityBase):
+    pass
+
+class MunicipalityResponse(MunicipalityBase):
+    municipality_id: int
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True

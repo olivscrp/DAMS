@@ -3,6 +3,23 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from .database import Base
 
+
+class Barangay(Base):
+    __tablename__ = "barangays"
+    
+    barangay_id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False, index=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+class Municipality(Base):
+    __tablename__ = "municipalities"
+    
+    municipality_id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False, index=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+
 class User(Base):
     __tablename__ = "users"
     
