@@ -122,11 +122,20 @@ CREATE TABLE residents (
 );
 
 -- Relief Items inventory
+-- Categories table for relief items
+-- Allows dynamic category management
+CREATE TABLE categories (
+    category_id SERIAL PRIMARY KEY,
+    name VARCHAR(50) UNIQUE NOT NULL,
+    description VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Tracks available relief supplies
 CREATE TABLE relief_items (
     item_id SERIAL PRIMARY KEY,
     item_name VARCHAR(100) NOT NULL,
-    category VARCHAR(50) NOT NULL CHECK (category IN ('Food', 'Water', 'Shelter', 'Medical', 'Hygiene', 'Other')),
+    category_id INTEGER NOT NULL REFERENCES categories(category_id),
     stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
     minimum_stock INTEGER DEFAULT 10,
     unit VARCHAR(20) DEFAULT 'piece',
