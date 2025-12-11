@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Optional
-from passlib.context import CryptContext
+import hashlib
+import secrets
 from jose import JWTError, jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -13,16 +14,26 @@ from .config import get_settings
 settings = get_settings()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 
-# Bcrypt password hashing context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify password using bcrypt"""
-    return pwd_context.verify(plain_password, hashed_password)
+    """Verify password using SHA256 with salt"""
+    # Handle new format: sha256$salt$hash
+    if hashed_password.startswith("sha256$"):
+        parts = hashed_password.split("$")
+        if len(parts) == 3:
+            salt = parts[1]
+            stored_hash = parts[2]
+            computed = hashlib.sha256((salt + plain_password).encode()).hexdigest()
+            return computed == stored_hash
+    # Fallback: try direct comparison for plain sha256 (legacy)
+    return hashlib.sha256(plain_password.encode()).hexdigest() == hashed_password
+
 
 def get_password_hash(password: str) -> str:
-    """Hash password using bcrypt (secure, salted, with cost factor)"""
-    return pwd_context.hash(password)
+    """Hash password using SHA256 with random salt"""
+    salt = secrets.token_hex(16)
+    hash_value = hashlib.sha256((salt + password).encode()).hexdigest()
+    return f"sha256${salt}${hash_value}"
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     to_encode = data.copy()
