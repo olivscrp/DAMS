@@ -335,6 +335,21 @@ nav .nav-wrapper { max-width: 1400px; margin: 0 auto; display: flex; gap: 4px; o
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
+/* Category select - scrollable list */
+.form-group select.category-select {
+    height: auto;
+    min-height: 120px;
+}
+
+.form-group select.category-select option {
+    padding: 8px 12px;
+}
+
+.form-group select.category-select option:checked {
+    background: var(--primary);
+    color: white;
+}
+
 .form-group input::placeholder,
 .form-group textarea::placeholder { color: var(--gray-400); }
 
