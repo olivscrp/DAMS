@@ -776,6 +776,35 @@ tr:last-child td { border-bottom: none; }
 .recent-dist-items { color: var(--gray-600); font-size: 0.8rem; }
 
 
+/* Pie Chart Simple Display */
+.pie-chart-simple {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+}
+
+.pie-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.pie-color {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    display: inline-block;
+}
+
+.pie-color.red { background: #ef4444; }
+.pie-color.orange { background: #f97316; }
+.pie-color.green { background: #22c55e; }
+.pie-color.teal { background: #14b8a6; }
+.pie-color.blue { background: #3b82f6; }
+
+
 /* === responsive.css === */
 
 /* ============================================

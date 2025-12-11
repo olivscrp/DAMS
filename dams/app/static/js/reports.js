@@ -55,6 +55,8 @@ async function loadDamageReports() {
         document.getElementById('rptInvDist').textContent = invDist.toLocaleString();
 
         // Render charts
+        renderDamageStatusChart(totalDmg, partialDmg, noDmg);
+        renderAidStatusChart(served, unserved);
         renderBarangayChart(barangays, 'barangayChart', ['blue', 'teal', 'orange']);
         renderBarangayChart(barangays.map(b => ({...b, total_households: 0})), 'aidByBarangayChart', ['teal', 'orange']);
         renderDamageByBarangay(households, reports, barangays);
@@ -63,6 +65,39 @@ async function loadDamageReports() {
         renderRecentDist(households, items, distributions);
 
     } catch (error) { console.error('Error:', error); }
+}
+
+function renderDamageStatusChart(total, partial, none) {
+    const container = document.getElementById('damageStatusChart');
+    if (!container) return;
+    const sum = total + partial + none;
+    if (sum === 0) {
+        container.innerHTML = '<p style="color:var(--gray-500);text-align:center;">No data</p>';
+        return;
+    }
+    container.innerHTML = `
+        <div class="pie-chart-simple">
+            <div class="pie-item"><span class="pie-color red"></span> Total: ${total} (${((total/sum)*100).toFixed(0)}%)</div>
+            <div class="pie-item"><span class="pie-color orange"></span> Partial: ${partial} (${((partial/sum)*100).toFixed(0)}%)</div>
+            <div class="pie-item"><span class="pie-color green"></span> None: ${none} (${((none/sum)*100).toFixed(0)}%)</div>
+        </div>
+    `;
+}
+
+function renderAidStatusChart(served, unserved) {
+    const container = document.getElementById('aidStatusChart');
+    if (!container) return;
+    const sum = served + unserved;
+    if (sum === 0) {
+        container.innerHTML = '<p style="color:var(--gray-500);text-align:center;">No data</p>';
+        return;
+    }
+    container.innerHTML = `
+        <div class="pie-chart-simple">
+            <div class="pie-item"><span class="pie-color teal"></span> Served: ${served} (${((served/sum)*100).toFixed(0)}%)</div>
+            <div class="pie-item"><span class="pie-color orange"></span> Awaiting: ${unserved} (${((unserved/sum)*100).toFixed(0)}%)</div>
+        </div>
+    `;
 }
 
 function renderBarangayChart(data, containerId, colors) {
@@ -174,24 +209,45 @@ function showReportTab(tab) {
     document.getElementById(tab + 'Tab')?.classList.add('active');
 }
 
-function exportReport() {
+async function exportReport() {
     // Get current active tab to determine which data to export
     const activeTab = document.querySelector('.report-tab-content.active');
-    let endpoint = '/api/reports/export/households'; // default
+    let endpoint = '/reports/export/households'; // default
+    let filename = 'households.csv';
     
     if (activeTab) {
         const tabId = activeTab.id;
         if (tabId === 'damageTab') {
-            endpoint = '/api/reports/export/damage-reports';
+            endpoint = '/reports/export/damage-reports';
+            filename = 'damage_reports.csv';
         } else if (tabId === 'aidTab') {
-            endpoint = '/api/reports/export/distributions';
+            endpoint = '/reports/export/distributions';
+            filename = 'distributions.csv';
         } else if (tabId === 'inventoryTab') {
-            endpoint = '/api/reports/export/inventory';
+            endpoint = '/reports/export/inventory';
+            filename = 'inventory.csv';
         }
     }
     
-    // Trigger download
-    window.location.href = endpoint;
+    try {
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (!response.ok) throw new Error('Export failed');
+        
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+    } catch (error) {
+        alert('Export failed: ' + error.message);
+    }
 }
 
 document.getElementById('damageForm')?.addEventListener('submit', async (e) => {
